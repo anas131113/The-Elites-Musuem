@@ -1,0 +1,159 @@
+// =============================================================================
+// 2046 NIGHT SKIN — "professional museum at night".
+// Calm navy panels, silver-blue hairline borders, ivory titles, room colours as
+// small accents only (dots, pins, underlines). No glow on text.
+// All colours come from src/config/theme2046.js as CSS variables
+// (applyThemeCssVars in main.jsx). Loaded last; `html body` wins over the
+// component stylesheets without rewriting them.
+// Contrast on #0A1120: text #E3EAF3 ≈ 15:1, muted ≈ 8:1, ivory ≈ 15:1 (AA+).
+// =============================================================================
+
+$panel-bg: var(--ui-panel);
+$border: 1px solid var(--ui-border);
+
+html body {
+    background-color: var(--ui-bg);
+    color: var(--ui-text);
+    font-family: var(--font-body);
+
+    // Every text-shadow / glow from the old neon theme: off
+    .nav-btn, .map-panel, .audio-panel, .achievements-panel, .achievement-popup,
+    .defis-panel, .preloader, .entrance-hint, .corridor-hint, .instructions, .scroll-hint {
+        text-shadow: none;
+        * { text-shadow: none; }
+    }
+
+    // ---- Preloader + page transition ----
+    .preloader__half {
+        background: var(--ui-bg);
+        filter: none;
+    }
+    .preloader__overlay { filter: invert(1) brightness(0.75) opacity(0.35); }
+    .preloader__percentage {
+        color: var(--ui-brand);
+        font-family: var(--font-title);
+        text-shadow: none;
+    }
+
+    // ---- Nav buttons ----
+    .nav-btn {
+        &::before { background: $panel-bg; }
+        svg { stroke: var(--ui-line); filter: none; }
+        &:hover svg, &:focus-visible svg { stroke: var(--ui-text); }
+        &:focus-visible { outline: 2px solid var(--ui-line); outline-offset: 3px; }
+    }
+    .hamburger-btn .hamburger-icon span { background: var(--ui-line); box-shadow: none; }
+
+    // ---- Panels: map, audio, achievements, popup ----
+    .map-panel .map-content-clipped,
+    .audio-panel .audio-card,
+    .achievements-panel .achievements-card,
+    .achievement-popup {
+        background: $panel-bg;
+        color: var(--ui-text);
+        box-shadow: none;
+        &::before { background: none; }
+    }
+    .achievement-popup { border: $border; }
+    .map-header h3, .audio-header h3, .achievements-header h3 {
+        font-family: var(--font-title);
+        color: var(--ui-brand);
+        letter-spacing: 0.08em;
+        text-shadow: none;
+    }
+    .close-btn { color: var(--ui-line); svg { stroke: var(--ui-line); } }
+
+    // Map: the drawing becomes silver lines on navy; room colours on labels + pins
+    .map-image, .painted-map-layer {
+        filter: invert(1) hue-rotate(180deg) saturate(0.4) brightness(0.8);
+    }
+    .map-room-label {
+        color: var(--ui-text);
+        text-shadow: none;
+        text-decoration: underline 2px;
+        text-underline-offset: 4px;
+        &.gallery { text-decoration-color: var(--room-chameleon); }
+        &.studio { text-decoration-color: var(--room-docagent); }
+        &.about { text-decoration-color: var(--room-detective); }
+        &.contact { text-decoration-color: var(--room-escape); }
+    }
+    .pin-slot .slot-image {
+        border-radius: 50%;
+        outline: 2px solid var(--room, var(--ui-line));
+        outline-offset: -2px;
+    }
+
+    // Audio
+    .audio-sliders-container {
+        color: var(--ui-text);
+        label, span { color: var(--ui-muted); }
+        input[type="range"] { accent-color: var(--ui-line); }
+    }
+
+    // Achievements
+    .achievement-item {
+        .achievement-text { h4, .title { color: var(--ui-text); } p, .description { color: var(--ui-muted); } }
+        .achievement-icon { filter: none; }
+        &.locked {
+            opacity: 0.75;
+            .achievement-text { h4, .title, p, .description { color: var(--ui-muted); } }
+            .achievement-icon { background-color: var(--ui-dim); }
+        }
+    }
+    .achievements-footer { color: var(--ui-muted); }
+    .achievement-popup {
+        .popup-border { filter: invert(1) brightness(0.8) opacity(0.25); }
+        .text-content {
+            .title { color: var(--ui-brand); font-family: var(--font-title); }
+            .description { color: var(--ui-muted); }
+        }
+        .checkbox { border-color: var(--ui-line); }
+    }
+
+    // ★ défis list: one room-colour dot per entry
+    .defis-panel {
+        .defis-list-btn {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: var(--ui-text);
+            font-family: var(--font-body);
+            border: $border;
+            border-style: solid;
+            background: transparent;
+            box-shadow: none;
+            &:hover, &:focus-visible {
+                background: rgba(184, 199, 218, 0.06);
+                border-color: var(--room, var(--ui-line));
+                box-shadow: none;
+                outline: none;
+            }
+        }
+        .defis-list-btn:disabled { color: var(--ui-muted); }
+        .defis-dot {
+            flex: none;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--room, var(--ui-line));
+        }
+        .defis-soon {
+            margin-left: auto;
+            color: var(--ui-muted);
+            font-size: 0.75em;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+        }
+    }
+    .defis-panel-title, .defis-panel h3 { font-family: var(--font-title); color: var(--ui-brand); text-shadow: none; }
+
+    // ---- Hints / instructions ----
+    .entrance-hint, .corridor-hint, .instructions p {
+        background: $panel-bg;
+        color: var(--ui-text);
+        border: $border;
+        box-shadow: none;
+    }
+    .scroll-hint__text { color: var(--ui-muted); }
+    .scroll-hint__arrow { color: var(--ui-line); }
+}

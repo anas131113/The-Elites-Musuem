@@ -1,0 +1,13 @@
+# Cloudflare Pages headers: generic rules, valid on any domain.
+# No Content-Security-Policy for now (it could break the 3D / workers / fonts).
+
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: DENY
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+
+# Vite build output has hashed file names, so it can be cached forever.
+# (Textures in /textures are NOT hashed: keep the default caching for them.)
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable

@@ -1,0 +1,27 @@
+{
+  "_schema": "Milestones for LA FRISE DU TEMPS. era: 'passe' (2006-2019) | 'present' (2020-2033) | 'futur' (2034-2046). inventionId links to inventions.json (optional).",
+  "eras": [
+    { "id": "passe", "label": "PASSÉ", "title": "Le passé proche · 2006 – 2019", "from": 2006, "to": 2019, "icon": "📜" },
+    { "id": "present", "label": "PRÉSENT", "title": "Le présent · 2020 – 2033", "from": 2020, "to": 2033, "icon": "⏳" },
+    { "id": "futur", "label": "FUTUR", "title": "Le futur · 2034 – 2046", "from": 2034, "to": 2046, "icon": "🔭" }
+  ],
+  "milestones": [
+    { "year": 2007, "era": "passe", "title": "Le smartphone tactile", "inventionId": "INV-2007" },
+    { "year": 2008, "era": "passe", "title": "Ouverture des premières boutiques d'applications mobiles" },
+    { "year": 2012, "era": "passe", "title": "Les ciseaux génétiques CRISPR-Cas9", "inventionId": "INV-2012" },
+    { "year": 2012, "era": "passe", "title": "Découverte du boson de Higgs au CERN" },
+    { "year": 2015, "era": "passe", "title": "Première fusée orbitale réutilisable", "inventionId": "INV-2015" },
+    { "year": 2016, "era": "passe", "title": "Détection des ondes gravitationnelles", "inventionId": "INV-2016" },
+    { "year": 2019, "era": "passe", "title": "Première image d'un trou noir (Event Horizon Telescope)" },
+    { "year": 2020, "era": "present", "title": "Les vaccins à ARN messager", "inventionId": "INV-2020" },
+    { "year": 2021, "era": "present", "title": "AlphaFold et la structure des protéines", "inventionId": "INV-2021" },
+    { "year": 2021, "era": "present", "title": "Lancement du télescope spatial James Webb" },
+    { "year": 2029, "era": "present", "title": "Les récifs imprimés", "inventionId": "INV-2029" },
+    { "year": 2031, "era": "present", "title": "L'Internet post-quantique", "inventionId": "INV-2031" },
+    { "year": 2034, "era": "futur", "title": "La première centrale à fusion", "inventionId": "INV-2034" },
+    { "year": 2036, "era": "futur", "title": "Le rail magnétique sous vide", "inventionId": "INV-2036" },
+    { "year": 2039, "era": "futur", "title": "??? (archive effacée)", "inventionId": "INV-2039" },
+    { "year": 2041, "era": "futur", "title": "La base lunaire Séléné", "inventionId": "INV-2041" },
+    { "year": 2044, "era": "futur", "title": "La rétine bionique", "inventionId": "INV-2044" }
+  ]
+}

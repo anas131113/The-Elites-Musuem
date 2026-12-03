@@ -1,0 +1,26 @@
+{
+  "id": "INV-2039",
+  "title": "L'Archive Éternelle",
+  "year": 2039,
+  "room": "gallery",
+  "field": "cyber",
+  "inventors": [
+    "Bibliothèque mondiale ADN (fictive)"
+  ],
+  "shortDescription": "Tout le savoir de l'Humanité stocké dans de l'ADN synthétique, pour 10 000 ans.",
+  "description": "Souvenir du futur : en 2039, l'ensemble des livres, archives et oeuvres numériques de l'Humanité est copié dans de l'ADN synthétique, conservé dans des capsules qui tiennent dans une main. Cette fiche a été effacée des archives du musée par des pirates (voir le défi Cyber Escape).",
+  "votes": 0,
+  "theme": {
+    "palette": [
+      "#10002b",
+      "#e0aaff",
+      "#5a189a"
+    ],
+    "mood": "mystère",
+    "widgets": [
+      "memory-restore"
+    ]
+  },
+  "hidden": true,
+  "_note": "SERVER ONLY. Never import from src/. Returned by functions/api/escape/submit.js once the mission is solved."
+}

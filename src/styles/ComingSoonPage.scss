@@ -1,0 +1,59 @@
+@font-face {
+    font-family: 'Orbitron';
+    src: url('/fonts/orbitron-latin-700-normal.woff2') format('woff2');
+    font-weight: 400 700;
+    font-display: swap;
+}
+
+.coming-soon {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    padding: 24px;
+    text-align: center;
+    background: var(--ui-bg, #0A1120);
+    color: var(--ui-text, #E3EAF3);
+    font-family: var(--font-body, 'Inter', sans-serif);
+
+    .coming-soon-museum {
+        margin: 0;
+        font-family: 'Orbitron', sans-serif;
+        font-size: 0.8rem;
+        letter-spacing: 4px;
+        color: var(--ui-muted, #B6BFCB);
+    }
+
+    .coming-soon-room {
+        margin: 0;
+        font-family: 'Orbitron', sans-serif;
+        font-size: clamp(1.8rem, 6vw, 3.2rem);
+        color: var(--ui-brand, #F1E6C8);
+        text-shadow: none;
+    }
+
+    .coming-soon-msg {
+        margin: 0;
+        font-size: 1.1rem;
+    }
+
+    .coming-soon-back {
+        margin-top: 8px;
+        padding: 10px 20px;
+        font-family: 'Orbitron', sans-serif;
+        font-size: 0.9rem;
+        color: var(--ui-brand, #F1E6C8);
+        text-decoration: none;
+        border: 1px solid var(--ui-border, rgba(184,199,218,.25));
+        border-radius: 8px;
+        box-shadow: none;
+
+        &:hover, &:focus-visible {
+            background: rgba(184, 199, 218, 0.08);
+            outline: 2px solid var(--ui-line, #B8C7DA);
+            outline-offset: 3px;
+        }
+    }
+}

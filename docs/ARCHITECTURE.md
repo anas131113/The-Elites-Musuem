@@ -1,0 +1,87 @@
+# Architecture — THE ELITES MUSEUM
+
+A hand-drawn 3D museum hub (React + Three.js): an entrance and an infinite corridor whose doors lead to the five défis. **Each défi is a separate project**; the museum only links to it.
+
+```
+Browser
+ ├─ 3D entrance + corridor (React Three Fiber)   src/components/canvas/**
+ ├─ 2D UI (nav, ★ menu, map, toast, a11y)        src/components/ui/**, src/components/dom/**
+ ├─ Défi links (one file)                        src/config/defiLinks.js   ← paste URLs here
+ └─ Data (static, in the bundle)                 src/data/**
+        │  fetch /api/*  (src/lib/api.js, X-Request-Id)
+        ▼
+Cloudflare Pages Functions                       functions/api/**          ← secrets live here only
+```
+
+## Stack
+
+React 19 · Vite 7 · Three.js / React Three Fiber / drei · GSAP · SCSS · Cloudflare Pages (+ Functions). PostHog (analytics) and Web3Forms are optional and off by default.
+
+## Doors → défis
+
+Doors read `src/config/defiLinks.js`. **To plug in a défi, paste its URL there.**
+
+| Door (internal room id) | Displayed name | `DEFI_LINKS` key |
+|---|---|---|
+| `gallery` | Salle des Inventions | `chameleon` |
+| `studio` | Atelier du Conservateur | `docagent` |
+| `about` | La Frise du Temps | `detective` |
+| `contact` | Salle Cyber | `escape` |
+| — (`/admin/logs`, ★ menu) | Admin · Logs | `logs` |
+
+Flow (`src/components/canvas/corridor/DoorSection.jsx`, `src/lib/defiNavigation.js`):
+
+1. Click a door → the camera aligns and the door opens (original animation).
+2. URL set → the camera steps into the doorway, then `window.location.assign(url)` (same tab).
+3. URL empty → `goToDefi()` fires a `defi-notice` event, `DefiNotice.jsx` shows "🚧 Salle en préparation, revenez bientôt" (`role="status"`), the door closes and the camera returns to the corridor.
+
+The same `goToDefi(id)` is used by the map (`NavigationUI.jsx`), deep links (`/gallery`, `/studio`… open that défi once the visitor has entered) and the ★ menu (plain links; "bientôt" when empty). `/admin/logs` is handled in `src/main.jsx` before `<App />` mounts: redirect to `logs.url`, or a standalone `ComingSoonPage`.
+
+When a visitor comes back with the Back button, `main.jsx` reloads pages restored from the back/forward cache so the door scene starts clean.
+
+Internals worth knowing:
+
+- Internal room ids and door labels (`'THE GALLERY'`, …) come from the original project and still pick the door textures: **don't rename them**. Displayed names are in `src/data/rooms.js`.
+- Behind each door only the short vestibule (`RoomInterior.jsx`) remains. The old 3D room interiors and the in-site défi panels are in `src/_unused/` (not imported, not bundled, not linted).
+- The 3D fonts support French accents but have no `→` or `✓` glyph: use `–` in 3D text.
+
+## Data
+
+| File | Content |
+|---|---|
+| `src/data/inventions.json` | inventions used by the SEO plugin and the screen-reader overlay; `INV-2039` is a locked stub |
+| `src/data/timeline.json` | eras + milestones |
+| `src/data/rooms.js` | displayed room names, door sign lines, museum name |
+| `src/data/museumData.js` | adapter over the JSON (no texture preloading anymore) |
+
+The real `INV-2039` content is server-side only: `functions/_data/inv-2039.json`.
+
+## Achievements
+
+Stored in `localStorage` (`elites_achievements`). **Cyber Escape handoff:** on load, if `localStorage.elites_escape_solved === "true"`, the museum unlocks "Gardien de la Mémoire". localStorage is per origin, so this only works when the escape runs on the museum's domain; a cross-domain handoff is still to do (see docs/TEAM.md).
+
+## Backend (Cloudflare Pages Functions)
+
+| Route | File | Status |
+|---|---|---|
+| `GET /api/health` | `functions/api/health.js` | `{ ok: true }` |
+| `POST /api/escape/submit` | `functions/api/escape/submit.js` | 501 stub |
+| `POST /api/docagent/run` | `functions/api/docagent/run.js` | 501 stub |
+| `GET/POST /api/votes` | `functions/api/votes.js` | 501 stub |
+| `POST /api/log` | `functions/api/log.js` | 501 stub |
+
+Helpers in `functions/_lib/http.js`. `npm run dev` does **not** run the functions: `npm run build` then `npx wrangler pages dev dist`. `functions/sanity-cdn/` is a leftover of the original project.
+
+## Secrets and config
+
+- `.env` (gitignored) holds `VITE_*` values, which end up in the browser: never put a secret there.
+- Server secrets go in `.dev.vars` locally (gitignored) and in Cloudflare Pages env vars in production.
+- `.env.example` lists every variable with empty values.
+
+## Other notes
+
+- Preloading: `src/config/texturePreloadList.js` (entrance, corridor, UI only).
+- Screen-reader overlay: `src/components/ui/ScreenReaderOverlay.jsx`.
+- SEO: `seo-plugin.js` (JSON-LD, hidden HTML list, `/llms.txt`).
+- `public/_headers`: generic security headers, no CSP yet.
+- Lint: `npx eslint src` reports ~150 errors inherited from the original code; don't add new ones.
