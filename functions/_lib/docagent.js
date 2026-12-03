@@ -182,8 +182,8 @@ export async function runPipeline({ text, redacted, env, ai, emit, log }) {
                 } catch (err) {
                     const kind = err?.kind || 'unknown';
                     aiFailures.push({ agent: agent.id, kind, status: err?.status });
-                    log({ agent: agent.id, kind, status: err?.status });
-                    if (kind === 'auth') aiUp = false; // bad key: no point asking again
+                    log({ agent: agent.id, kind, status: err?.status, detail: err?.message });
+                    if (kind === 'auth' || kind === 'model') aiUp = false; // bad key / missing model: no point asking again
                     if (kind !== 'json') break;        // only a malformed answer is retried
                 }
             }

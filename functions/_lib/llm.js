@@ -11,11 +11,11 @@ const PROVIDER = {
     url: 'https://api.groq.com/openai/v1/chat/completions',
     keyVar: 'GROQ_API_KEY',
     modelVar: 'GROQ_MODEL',
-    defaultModel: 'llama-3.3-70b-versatile',
+    defaultModel: 'openai/gpt-oss-120b', // llama-3.3-70b-versatile was retired by Groq
 };
 
 export class LlmError extends Error {
-    /** kind: auth | rate | timeout | http | json | network */
+    /** kind: auth | model | rate | timeout | http | json | network */
     constructor(kind, message, status) {
         super(message);
         this.name = 'LlmError';
@@ -70,6 +70,7 @@ export async function chatJson(env, { system, user, timeoutMs = 20000, maxTokens
     }
     if (res.status === 401 || res.status === 403) throw new LlmError('auth', 'API key rejected', res.status);
     if (res.status === 429) throw new LlmError('rate', 'provider rate limit', res.status);
+    if (res.status === 404) throw new LlmError('model', `model "${model}" not available (set GROQ_MODEL)`, res.status);
     if (!res.ok) throw new LlmError('http', `provider answered ${res.status}`, res.status);
     let content;
     try {

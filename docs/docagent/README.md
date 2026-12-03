@@ -34,7 +34,7 @@ quand l'agent travaille, puis affiche ✓.
 | | Mode IA | Mode local |
 |---|---|---|
 | Quand | le serveur a une clé `GROQ_API_KEY` | pas de clé, serveur indisponible, délai dépassé, limite atteinte, clé refusée |
-| Comment | chaque agent = un appel Groq (`GROQ_MODEL`, défaut `llama-3.3-70b-versatile`) | règles de l'équipe (`mockAgents.js`) dans le navigateur |
+| Comment | chaque agent = un appel Groq (`GROQ_MODEL`, défaut `openai/gpt-oss-120b`) | règles de l'équipe (`mockAgents.js`) dans le navigateur |
 | Envoi | texte **anonymisé** vers Groq | rien ne quitte le navigateur |
 | Badge | « Mode IA · Groq <modèle> » | « Mode local · règles, sans IA » |
 
@@ -77,7 +77,7 @@ Changer de fournisseur : uniquement `functions/_lib/llm.js`.
 | Variable | Où |
 |---|---|
 | `GROQ_API_KEY` | clé Groq (console.groq.com → API Keys). Vide = mode local. |
-| `GROQ_MODEL` | optionnel (défaut `llama-3.3-70b-versatile`) |
+| `GROQ_MODEL` | optionnel (défaut `openai/gpt-oss-120b`) |
 
 - Local : dans **`.dev.vars`** (gitignoré), puis relancer `npm run dev:full`.
 - Production : **Cloudflare Pages → Settings → Environment variables** (type *Secret*),
