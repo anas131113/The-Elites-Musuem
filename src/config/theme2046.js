@@ -57,6 +57,23 @@ export const THEME_2046 = {
     // only) keep it very low: ~20 % of the old 0.85 strength.
     bloom: { enabled: false, intensity: 0.17, threshold: 0.95, smoothing: 0.2, radius: 0.5 },
 
+    // Realistic museum shell (corridor + rooms). The scene is unlit (flat
+    // materials), so "lights" are baked planes: ceiling panels + floor pools.
+    museum: {
+        trimOpacity: 0.75,      // baseboard / crown outline lines (palette.line)
+        trimLine: 0.008,        // line thickness, metres
+        baseboardHeight: 0.15,
+        crownHeight: 0.12,
+        panelSpacing: 8,        // metres between ceiling light panels
+        panelSize: [1.4, 0.55], // width (x), depth (z)
+        panelIntensity: 0.5,    // ivory panel brightness (0..1, no glow)
+        poolOpacity: 0.07,      // soft light pool on the floor under each panel
+        poolRadius: 1.9,
+        floorSheen: 0.05,       // faint "glossy" brightening of the floor near pools
+        fogNear: 8,             // distance fog (colour = palette.bg)
+        fogFar: 42,
+    },
+
     wallGuide: {
         fontSize: 0.085,       // body lines
         titleSize: 0.12,

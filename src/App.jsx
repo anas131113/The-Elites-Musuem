@@ -183,7 +183,9 @@ function AppContent() {
               flat={NIGHT_ENABLED} // night colours are final: no tone mapping
             >
               <color attach="background" args={[NIGHT_ENABLED ? THEME_2046.palette.bg : '#fafafa']} />
-              <fog attach="fog" args={[NIGHT_ENABLED ? THEME_2046.palette.bg : '#fafafa', 15, 50]} />
+              <fog attach="fog" args={NIGHT_ENABLED
+                ? [THEME_2046.palette.bg, THEME_2046.museum.fogNear, THEME_2046.museum.fogFar]
+                : ['#fafafa', 15, 50]} />
 
               {/* Scale performance down if fps drops */}
               <PerformanceMonitor

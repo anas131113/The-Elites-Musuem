@@ -2,6 +2,8 @@ import { useRef, useState, useMemo } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useTexture, PositionalAudio } from '@react-three/drei';
 import { GuideWelcome, GuideMap, GuideVisit } from './WallGuide';
+import { WallTrim } from './CorridorShell';
+import { NIGHT_ENABLED } from '../nightMode';
 import * as THREE from 'three';
 import gsap from 'gsap';
 import { useAudio } from '../../../context/AudioManager';
@@ -176,6 +178,13 @@ const SegmentDoors = ({
             </mesh>
             {/* Museum guide, above the door: welcome */}
             <GuideWelcome position={[0, topWallCenterY, 0.075]} />
+
+            {/* 2046: baseboard + crown outline across the end wall (gap = door opening) */}
+            {NIGHT_ENABLED && (
+                <group position={[0, wallCenterY, 0]}>
+                    <WallTrim width={corridorWidth} height={corridorHeight} z={0.065} baseGaps={[[-frameWidth / 2, frameWidth / 2]]} />
+                </group>
+            )}
 
             {/* === TEXTURED FRAME === */}
             {/* Moved to Z = 0.09 to sit in front of baseboards (Z=0.07), hiding the hole edges */}

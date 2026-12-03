@@ -2,6 +2,7 @@ import { useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import NeonFloor from './NeonFloor';
+import CorridorShell, { WallTrim } from './CorridorShell';
 import { NIGHT_ENABLED } from '../nightMode';
 import { useTexture } from '@react-three/drei';
 
@@ -374,6 +375,11 @@ const CorridorWalls = ({ zStart = 10, length = 80, doorPositions = [], zClip = 1
                 <NeonFloor width={7} length={effectiveLength} centerZ={zCenter} y={-corridorHeight / 2 + 0.006} />
             )}
 
+            {/* 2046 museum shell: closed sides/ceiling/floor, ceiling light panels, light pools */}
+            {NIGHT_ENABLED && (
+                <CorridorShell zStart={effectiveStart} length={effectiveLength} width={7} height={corridorHeight} />
+            )}
+
 
             {/* Ceiling with texture - alternating tiles for seamless pattern */}
             {(() => {
@@ -474,6 +480,9 @@ const CorridorWalls = ({ zStart = 10, length = 80, doorPositions = [], zClip = 1
                                     metalness={0}
                                 />
                             </mesh>
+
+                            {/* 2046: baseboard + crown molding outline lines */}
+                            {NIGHT_ENABLED && <WallTrim width={seg.width} height={corridorHeight} />}
 
                             {/* Baseboard (Listwa przypodłogowa) - przycięta przy drzwiach */}
                             <mesh position={[bbOffsetX, -corridorHeight / 2 + 0.075, 0.01]}>

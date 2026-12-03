@@ -12,6 +12,7 @@ import { isTouchDevice } from '../../../utils/deviceDetect';
 import { ROOMS } from '../../../data/rooms';
 import { inkText } from '../neon';
 import NeonFrame from '../NeonFrame';
+import { WallTrim } from './CorridorShell';
 import { NIGHT_ENABLED } from '../nightMode';
 import { THEME_2046, ROOM_COLORS } from '../../../config/theme2046';
 import { ROOM_TO_DEFI } from '../../../config/defiLinks';
@@ -1061,6 +1062,13 @@ const DoorSection = ({
                         roughness={0.8}
                     />
                 </mesh>
+
+                {/* 2046: baseboard + crown outline lines (interrupted by the door) */}
+                {NIGHT_ENABLED && (
+                    <group position={[wallOffsetX, 0, 0]}>
+                        <WallTrim width={WALL_LENGTH} height={CORRIDOR_HEIGHT} z={0.025} baseGaps={[[-holeWidth / 2 - 0.12, holeWidth / 2 + 0.12]]} />
+                    </group>
+                )}
 
                 {/* Baseboard (Listwa) Left side of door */}
                 <mesh position={[wallOffsetX - 1.4, -CORRIDOR_HEIGHT / 2 + 0.075, 0.02]}>
