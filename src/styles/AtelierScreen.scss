@@ -1,0 +1,152 @@
+// DocAgent screen on the Atelier desk (src/atelier/AtelierScreen.jsx).
+// Amber accents (ROOM_COLORS.docagent), museum navy, no heavy glow.
+// The teammate's DocumentPanel keeps her CSS module; only its position is
+// adapted so it sits in the screen instead of floating over the page.
+$amber: #E0B25C;
+
+.atelier-screen-anchor { pointer-events: none; }
+
+.atelier-screen {
+    pointer-events: auto;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px 14px;
+    background: #070C18;
+    color: var(--ui-text, #E3EAF3);
+    border: 1px solid rgba($amber, .45);
+    font: 14px/1.4 'Segoe UI', system-ui, sans-serif;
+    text-align: left;
+    user-select: text;
+    overflow: hidden;
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    button {
+        font: inherit;
+        color: inherit;
+        background: transparent;
+        border: 1px solid var(--ui-border, rgba(184, 199, 218, .25));
+        padding: 4px 10px;
+        cursor: pointer;
+        &:hover:not(:disabled) { border-color: $amber; }
+        &:disabled { opacity: .5; cursor: default; }
+        &:focus-visible { outline: 2px solid $amber; outline-offset: 2px; }
+    }
+    h3 { margin: 0 0 8px; font-size: 13px; text-transform: uppercase; letter-spacing: .1em; color: $amber; }
+    h4 { margin: 10px 0 4px; color: var(--ui-brand, #F1E6C8); }
+    .muted { color: var(--ui-muted, #B6BFCB); }
+}
+
+.atelier-screen__bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    strong { color: $amber; font-size: 16px; letter-spacing: .04em; }
+}
+.atelier-screen__spacer { flex: 1; }
+
+.atelier-badge {
+    font-size: 12px;
+    padding: 2px 8px;
+    border: 1px solid currentColor;
+    border-radius: 999px;
+    &.is-ai { color: #5EC4B6; }
+    &.is-mixed { color: $amber; }
+    &.is-local { color: var(--ui-muted, #B6BFCB); }
+}
+
+.atelier-privacy {
+    margin: 0;
+    font-size: 12.5px;
+    color: var(--ui-muted, #B6BFCB);
+    em { color: $amber; font-style: normal; }
+}
+
+.atelier-screen__body {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: 560px 1fr;
+    gap: 12px;
+}
+
+// Her overlay class (CSS variables + fonts) becomes a box inside the screen
+.atelier-screen__doc {
+    position: relative !important;
+    inset: auto !important;
+    height: 100%;
+    min-height: 0;
+    > section {
+        position: absolute !important;
+        inset: 0 !important;
+        width: auto !important;
+        transform: none !important;
+        border-radius: 10px;
+        box-shadow: none;
+    }
+}
+
+.atelier-screen__side {
+    min-height: 0;
+    overflow: auto;
+    border-left: 1px solid rgba($amber, .25);
+    padding-left: 12px;
+}
+
+.atelier-agents ol { list-style: none; margin: 0; padding: 0; }
+.atelier-agents li {
+    display: grid;
+    grid-template-columns: 22px 1fr auto;
+    gap: 2px 8px;
+    align-items: center;
+    padding: 6px 0;
+    border-bottom: 1px solid rgba(184, 199, 218, .12);
+    .dot {
+        width: 16px; height: 16px; border-radius: 50%;
+        border: 1px solid rgba(184, 199, 218, .4);
+        font-size: 11px; line-height: 14px; text-align: center; color: #070C18;
+    }
+    .state { font-size: 12px; color: var(--ui-muted, #B6BFCB); }
+    .summary { grid-column: 2 / 4; font-size: 12px; color: var(--ui-brand, #F1E6C8); }
+    &.is-active .dot { background: $amber; border-color: $amber; }
+    &.is-active .name { color: $amber; }
+    &.is-done .dot { background: $amber; border-color: $amber; }
+}
+
+.atelier-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-bottom: 8px;
+    button[aria-selected='true'] { border-color: $amber; color: $amber; }
+}
+.atelier-tabpanel {
+    dl { display: grid; grid-template-columns: 110px 1fr; gap: 4px 10px; margin: 0; }
+    dt { color: var(--ui-muted, #B6BFCB); }
+    dd { margin: 0; }
+}
+.atelier-problems {
+    list-style: none; margin: 0; padding: 0;
+    li { padding: 6px 0 6px 10px; border-left: 3px solid; margin-bottom: 6px; }
+    p { margin: 2px 0 0; }
+    .sev { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; margin-right: 6px; }
+    .sev-critical { border-color: #E5736A; .sev { color: #E5736A; } }
+    .sev-warning { border-color: $amber; .sev { color: $amber; } }
+    .sev-info { border-color: #8FA3BF; .sev { color: #8FA3BF; } }
+}
+.atelier-label {
+    padding: 12px 14px;
+    background: #F1E6C8;
+    color: #1A2233;
+    h4 { margin: 0 0 2px; color: #1A2233; font-size: 17px; }
+    .meta { margin: 0 0 8px; font-size: 12px; color: #5B6475; }
+    .muted { color: #5B6475; font-size: 11.5px; }
+}
+.atelier-export { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.atelier-how p { margin: 0 0 8px; font-size: 13px; }
+
+@media (prefers-reduced-motion: reduce) {
+    .atelier-screen * { transition: none !important; animation: none !important; }
+}
