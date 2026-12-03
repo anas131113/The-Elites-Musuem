@@ -56,7 +56,7 @@ npm run dev               # http://localhost:5173
 - The SALLE CYBER door ignores `DEFI_LINKS.escape.url`; the ★ menu entry still uses it.
 - Answers are checked only by `functions/api/escape/submit.js` (hashes, signed cookie, rate limit).
   Needs `ESCAPE_SECRET` (`.dev.vars` locally, Cloudflare env var in production).
-- Test the full run with `npm run build && npx wrangler pages dev dist` (`npm run dev` has no Functions).
+- Test the full run with `npm run dev:full` (Vite + Functions; plain `npm run dev` has no `/api`).
 - Never put an answer in `src/` or `public/`. Regenerate puzzle files with
   `node scripts/escape/generate-puzzles.mjs`.
 - INV-2039's real content stays in `functions/_data/inv-2039.json`; it is returned only after

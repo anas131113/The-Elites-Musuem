@@ -32,7 +32,7 @@ npm run dev               # http://localhost:5173
 |---|---|
 | `npm run dev` | dev server (front end only; `/api/*` is not served) |
 | `npm run build` / `npm run preview` | production build / preview it |
-| `npx wrangler pages dev dist` | after a build: front end **and** `functions/api/*` locally |
+| `npm run dev:full` | dev server **and** `functions/api/*` (wrangler on 8788, `/api` proxied); needs `.dev.vars` |
 | `npx eslint src` | lint (≈150 errors already come from the original code: don't add new ones) |
 
 Turn on hardware acceleration in your browser for a smooth 3D experience.

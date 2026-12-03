@@ -47,7 +47,7 @@ la mémoire avant qu'elle ne s'efface.
   empreintes stockées (comparaison en temps constant). Les réponses en clair n'existent que
   dans `docs/escape/SOLUTIONS.md`.
 - **Ordre imposé côté serveur.** L'énigme N est refusée (403) tant que N-1 n'est pas résolue.
-- **Cookie signé.** La progression est dans un cookie `HttpOnly; SameSite=Strict;
+- **Cookie signé.** La progression est dans un cookie `HttpOnly; SameSite=Lax;
   Path=/api/escape` (Secure en HTTPS), signé HMAC-SHA256 avec `ESCAPE_SECRET`. Un cookie
   modifié est rejeté (progression remise à zéro).
 - **Limite de débit.** 5 essais par minute par client (cookie) **et** par IP → 429 +
@@ -61,15 +61,22 @@ la mémoire avant qu'elle ne s'efface.
   les 3 énigmes.
 
 ## Tester en local
-`npm run dev` ne sert pas les Functions (le terminal affiche « Serveur indisponible »).
-Pour le parcours complet :
+Une seule commande (Vite sur 5173 + Functions via wrangler sur 8788, `/api` relayé par Vite) :
 ```bash
-# une fois : un secret local (fichier gitignoré)
-echo "ESCAPE_SECRET=$(node -e "console.log(require('crypto').randomBytes(32).toString('hex'))")" > .dev.vars
-npm run build && npx wrangler pages dev dist
+npm run dev:full
 ```
-En production : Cloudflare Pages → Settings → Environment variables → `ESCAPE_SECRET`
-(type Secret, ≥ 32 caractères aléatoires).
+puis ouvrir **http://localhost:5173**. Le secret local est dans `.dev.vars` (gitignoré) ;
+s'il manque :
+```bash
+echo "ESCAPE_SECRET=$(node -e "console.log(require('crypto').randomBytes(32).toString('hex'))")" > .dev.vars
+```
+- `npm run dev` seul : pas de Functions → le terminal affiche « Serveur indisponible ».
+- En local le cookie n'a pas `Secure` (http://localhost) ; il est `HttpOnly; SameSite=Lax`.
+- wrangler local envoie `CF-Connecting-IP=127.0.0.1` : tous les onglets partagent la limite par IP.
+
+**Cloudflare Pages (production)** : définir `ESCAPE_SECRET` dans
+Settings → Environment variables (type *Secret*, ≥ 32 caractères aléatoires), sinon
+`/api/escape/submit` répond 500.
 
 Remise à zéro (navigateur) : supprimer `elites_cyber_unlocked`, `elites_escape_state`,
 `elites_escape_solved`, `elites_escape_reward` du localStorage et le cookie `elites_escape`.

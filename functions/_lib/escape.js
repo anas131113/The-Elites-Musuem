@@ -85,27 +85,34 @@ export function readCookie(request, name = COOKIE_NAME) {
 
 export function cookieHeader(value, request) {
     const secure = new URL(request.url).protocol === 'https:' ? '; Secure' : '';
-    return `${COOKIE_NAME}=${value}; Path=/api/escape; Max-Age=${COOKIE_MAX_AGE}; HttpOnly; SameSite=Strict${secure}`;
+    // Secure only over HTTPS (not on http://localhost, also through the Vite proxy)
+    return `${COOKIE_NAME}=${value}; Path=/api/escape; Max-Age=${COOKIE_MAX_AGE}; HttpOnly; SameSite=Lax${secure}`;
 }
 
 // ---- Rate limit: per client (cookie) AND per IP (best effort, per isolate) ---
 
 const ipAttempts = new Map(); // ip -> [timestamps]
 
-/** Returns { limited, retryAfter } and records the attempt when allowed. */
+/**
+ * Returns { limited, retryAfter } and records the attempt when allowed.
+ * `ip` = CF-Connecting-IP, or null (local dev / no header): then only the
+ * cookie counts (no shared "unknown IP" bucket).
+ */
 export function rateLimit(state, ip, now = Date.now()) {
     const since = now - RATE_LIMIT.windowMs;
     state.attempts = state.attempts.filter((t) => t > since);
-    const ipList = (ipAttempts.get(ip) || []).filter((t) => t > since);
+    const ipList = ip ? (ipAttempts.get(ip) || []).filter((t) => t > since) : [];
     const worst = state.attempts.length >= ipList.length ? state.attempts : ipList;
     if (worst.length >= RATE_LIMIT.max) {
         const retryAfter = Math.max(1, Math.ceil((Math.min(...worst) + RATE_LIMIT.windowMs - now) / 1000));
-        ipAttempts.set(ip, ipList);
+        if (ip) ipAttempts.set(ip, ipList);
         return { limited: true, retryAfter };
     }
     state.attempts.push(now);
-    ipList.push(now);
-    ipAttempts.set(ip, ipList);
+    if (ip) {
+        ipList.push(now);
+        ipAttempts.set(ip, ipList);
+    }
     if (ipAttempts.size > 5000) ipAttempts.clear(); // memory guard
     return { limited: false, retryAfter: 0 };
 }

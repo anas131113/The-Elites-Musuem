@@ -32,6 +32,11 @@ export default defineConfig({
   plugins: [serveStaticStartPage(), react(), viteCompression(), generateSeoHtml()],
   server: {
     proxy: {
+      // Cloudflare Pages Functions run by `npm run dev:api` (wrangler, port 8788)
+      '/api': {
+        target: 'http://localhost:8788',
+        changeOrigin: true,
+      },
       '/sanity-cdn': {
         target: 'https://cdn.sanity.io',
         changeOrigin: true,

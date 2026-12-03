@@ -70,7 +70,7 @@ Stored in `localStorage` (`elites_achievements`). **Cyber Escape handoff:** on l
 | `GET/POST /api/votes` | `functions/api/votes.js` | 501 stub |
 | `POST /api/log` | `functions/api/log.js` | 501 stub |
 
-Helpers in `functions/_lib/http.js`. `npm run dev` does **not** run the functions: `npm run build` then `npx wrangler pages dev dist`. `functions/sanity-cdn/` is a leftover of the original project.
+Helpers in `functions/_lib/http.js`. `npm run dev` does **not** run the functions: use `npm run dev:full` (Vite + wrangler on 8788, `/api` proxied). `functions/sanity-cdn/` is a leftover of the original project.
 
 ## Secrets and config
 

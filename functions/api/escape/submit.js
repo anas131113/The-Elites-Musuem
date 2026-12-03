@@ -2,7 +2,7 @@
 // Checks a Cyber Escape answer SERVER-SIDE. The client never decides.
 //  - answers compared as SHA-256(trim+lowercase) against stored hashes
 //  - order enforced: puzzle N refused (403) until N-1 is solved
-//  - progress kept in an HMAC-signed, HttpOnly cookie (secret: env ESCAPE_SECRET)
+//  - progress kept in an HMAC-signed, HttpOnly, SameSite=Lax cookie (secret: env ESCAPE_SECRET; Secure on HTTPS)
 //  - rate limit: 5 attempts / minute per client (cookie) and per IP → 429 + Retry-After
 //  - response: { correct, solved, next } (+ reward = INV-2039 when all 3 are solved)
 // Every error goes through the shared logger (functions/_lib/logger.js).
@@ -53,7 +53,8 @@ export async function onRequestPost({ request, env }) {
             });
         }
 
-        const ip = request.headers.get('CF-Connecting-IP') || request.headers.get('X-Forwarded-For') || 'local';
+        // Real client IP on Cloudflare only (X-Forwarded-For is spoofable); none → cookie-only limit
+        const ip = request.headers.get('CF-Connecting-IP') || null;
         const rl = rateLimit(state, ip);
         if (rl.limited) {
             logWarn({ component: COMPONENT, requestId, message: 'rate limited', details: { puzzle } });
