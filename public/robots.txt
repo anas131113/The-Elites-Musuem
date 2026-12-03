@@ -23,3 +23,7 @@ User-agent: Meta-ExternalAgent
 Allow: /
 
 # TODO: add a Sitemap line once the museum has its own domain
+
+# Archives internes (ne pas indexer)
+User-agent: *
+Disallow: /archives-2046/
