@@ -82,7 +82,11 @@ export const AudioProvider = ({ children }) => {
             'szummiasta': '/sounds/szummiasta.mp3', // Szum miasta w pokoju The Gallery
             'uchyleniedrzwi': '/sounds/uchyleniedrzwi.mp3', // Skrzypienie przy najechaniu
             'otwarciedrzwi': '/sounds/otwarciedrzwi.mp3',   // Otwarcie głównych/bocznych drzwi
-            'zamknieciedrzwi': '/sounds/zamknieciedrzwi.mp3' // Zamykanie drzwi
+            'zamknieciedrzwi': '/sounds/zamknieciedrzwi.mp3', // Zamykanie drzwi
+            // Cyber Escape UI sounds (synthesized: scripts/escape/generate-sounds.mjs)
+            'escape_bip': '/sounds/escape_bip.wav',
+            'escape_error': '/sounds/escape_error.wav',
+            'escape_unlock': '/sounds/escape_unlock.wav'
         };
         const path = soundPaths[soundName] || `/sounds/${soundName}.mp3`;
 

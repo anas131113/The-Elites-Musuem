@@ -15,7 +15,9 @@ import NeonFrame from '../NeonFrame';
 import { WallTrim } from './CorridorShell';
 import CyberLock from '../../../escape/CyberLock';
 import { lockEvent } from '../../../escape/lockEvents';
-import { useEscape, announce } from '../../../escape/escapeStore';
+import { useEscape, setEscape, unlockCyber } from '../../../escape/escapeStore';
+import Keypad3D from '../../../escape/Keypad3D';
+import { prefersReducedMotion } from '../../../config/theme2046';
 import { NIGHT_ENABLED } from '../nightMode';
 import { THEME_2046, ROOM_COLORS } from '../../../config/theme2046';
 import { ROOM_TO_DEFI } from '../../../config/defiLinks';
@@ -205,6 +207,10 @@ const DoorSection = ({
     // Save camera state before entering room (for ESC exit)
     // Now saving FULL rotation (x, y, z) to prevent snap on exit
     const savedCameraState = useRef({ x: 0, y: 0, z: 0, rotationX: 0, rotationY: 0, rotationZ: 0 });
+    // SALLE CYBER keypad state (Cyber Escape)
+    const keypadModeRef = useRef(false);
+    const openKeypadRef = useRef();
+    const [showKeypad, setShowKeypad] = useState(false);
     // Save position ALIGNED with door (intermediate step for exit)
     const doorAlignedState = useRef({ x: 0, y: 0, z: 0, rotationY: 0 });
     // Save position after flying through corridor (before final rotation) 
@@ -414,12 +420,10 @@ const DoorSection = ({
         const isTeleport = e?.isTeleport || false;
         if (isAnimating || defiBusyRef.current) return;
 
-        // Locked SALLE CYBER: the door doesn't open, the padlock shakes
-        if (cyberLocked && !isOpen) {
-            lockEvent('shake');
-            announce('Salle Cyber verrouillée : trouvez le code caché dans le musée.');
-            return;
-        }
+        // Locked SALLE CYBER: the door doesn't open; the padlock shakes and,
+        // once the camera is aligned, the keypad appears (openKeypadRef)
+        keypadModeRef.current = cyberLocked && !isOpen;
+        if (keypadModeRef.current) lockEvent('shake');
 
         if (isOpen) {
             closeDoor();
@@ -531,6 +535,10 @@ const DoorSection = ({
                     rotationY: camera.rotation.y
                 };
 
+                if (keypadModeRef.current) {
+                    openKeypadRef.current?.();
+                    return;
+                }
                 // Défi doors (no 3D rooms anymore): open the door, then go to the
                 // défi URL or show "salle en préparation" and come back.
                 runDefiDoorRef.current?.();
@@ -661,26 +669,62 @@ const DoorSection = ({
                 // No URL yet: notice, close the door, back to the corridor view
                 goToDefi(doorId);
                 gsap.delayedCall(1.4, () => {
-                    const saved = savedCameraState.current;
                     closeDoorRef.current?.();
-                    gsap.to(camera.position, { x: saved.x, y: saved.y, z: saved.z, duration: 1.0, ease: 'power2.inOut' });
-                    const rot = { y: camera.rotation.y };
-                    gsap.to(rot, {
-                        y: saved.rotationY,
-                        duration: 1.0,
-                        ease: 'power2.inOut',
-                        onUpdate: () => { camera.rotation.y = rot.y; },
-                        onComplete: () => {
-                            camera.rotation.set(saved.rotationX, saved.rotationY, saved.rotationZ);
-                            setIsAnimating(false);
-                            setIsTiltLocked(false);
-                            setCameraOverride?.(false);
-                            defiBusyRef.current = false;
-                        },
-                    });
+                    returnToCorridor();
                 });
             },
         });
+    };
+
+    // Camera back to where the visitor stood before clicking, release control
+    const returnToCorridor = () => {
+        const saved = savedCameraState.current;
+        const done = () => {
+            camera.position.set(saved.x, saved.y, saved.z);
+            camera.rotation.set(saved.rotationX, saved.rotationY, saved.rotationZ);
+            setIsAnimating(false);
+            setIsTiltLocked(false);
+            setCameraOverride?.(false);
+            defiBusyRef.current = false;
+        };
+        if (prefersReducedMotion()) { done(); return; }
+        gsap.to(camera.position, { x: saved.x, y: saved.y, z: saved.z, duration: 1.0, ease: 'power2.inOut' });
+        const rot = { y: camera.rotation.y };
+        gsap.to(rot, {
+            y: saved.rotationY,
+            duration: 1.0,
+            ease: 'power2.inOut',
+            onUpdate: () => { camera.rotation.y = rot.y; },
+            onComplete: done,
+        });
+    };
+
+    // ---- SALLE CYBER keypad (Cyber Escape) ----
+    openKeypadRef.current = () => {
+        // ease a little closer to the door, then show the keypad
+        const dir = new THREE.Vector3();
+        camera.getWorldDirection(dir);
+        const to = { x: camera.position.x + dir.x * 0.6, z: camera.position.z + dir.z * 0.6 };
+        if (prefersReducedMotion()) camera.position.set(to.x, camera.position.y, to.z);
+        else gsap.to(camera.position, { ...to, duration: 0.6, ease: 'power2.out' });
+        setShowKeypad(true);
+        setEscape({ keypadOpen: true });
+    };
+    const closeKeypad = () => {
+        keypadModeRef.current = false;
+        setShowKeypad(false);
+        setEscape({ keypadOpen: false });
+        returnToCorridor();
+    };
+    const onKeypadCorrect = () => {
+        unlockCyber();          // remembered in localStorage, frame line → teal
+        lockEvent('open');      // padlock opens
+    };
+    const onKeypadSuccess = () => {
+        keypadModeRef.current = false;
+        setShowKeypad(false);
+        // the door now opens normally
+        runDefiDoorRef.current?.();
     };
 
     // Handle room ready callback - open door when room is fully loaded
@@ -1208,10 +1252,21 @@ const DoorSection = ({
                         isExiting={isInsideRoom && isAnimating}
                     />
 
+                    {/* === SALLE CYBER keypad, floating next to the door === */}
+                    {isCyber && showKeypad && (
+                        <Keypad3D
+                            position={[doorPivotX + doorMeshX + (side === 'left' ? 1.0 : -1.0), -0.05, 0.4]}
+                            onCorrect={onKeypadCorrect}
+                            onSuccess={onKeypadSuccess}
+                            onClose={closeKeypad}
+                        />
+                    )}
+
                     {/* === DOOR PANEL (pivots for opening) === */}
                     {/* Pivot Z at 0.01 to be slightly behind frame but in front of wall if needed, or just flush */}
                     <group ref={doorRef} position={[doorPivotX, 0, 0.01]}>
                         {/* SALLE CYBER padlock + "accès restreint" plaque (moves with the door) */}
+                        {/* (keypad is rendered next to the door, outside this rotating group) */}
                         {isCyber && (
                             <CyberLock
                                 unlocked={cyberUnlocked}
