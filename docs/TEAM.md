@@ -62,6 +62,17 @@ npm run dev               # http://localhost:5173
 - INV-2039's real content stays in `functions/_data/inv-2039.json`; it is returned only after
   the 3 puzzles and then shown on a corridor frame.
 
+### DocAgent
+- **Built into the museum**: the ATELIER DU CONSERVATEUR door (and map / ★ menu) opens the 3D
+  Atelier (`src/atelier/`) with the DocAgent screen on the desk. Guide: [docs/docagent/README.md](docagent/README.md).
+- The team's code is in `src/rooms/docagent/` (copied unchanged from the `DocAgent` branch: agents,
+  protocol `schemas.js`, local rules, `DocumentPanel`). Keep the protocol in sync with
+  `functions/_lib/docagent.js` if you change it. Her standalone 3D room (`DocAgentRoom.jsx`, `scene/`,
+  `shaders/`) is kept but not mounted.
+- AI: Groq, key `GROQ_API_KEY` server-side only (`.dev.vars` locally, Cloudflare env var in prod).
+  No key → "Mode local" (her rules, labelled, nothing sent). Provider code: `functions/_lib/llm.js` only.
+- Test: `npm run dev:full`, then `node scripts/docagent/smoke.mjs`.
+
 ### Logs
 - `/admin/logs` on the museum redirects to `DEFI_LINKS.logs.url` (or shows "en préparation").
 - `src/lib/logger.js` / `functions/api/log.js` are still stubs if you want the museum to report its own errors.
