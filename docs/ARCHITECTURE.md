@@ -33,7 +33,8 @@ Flow (`src/components/canvas/corridor/DoorSection.jsx`, `src/lib/defiNavigation.
 
 1. Click a door → the camera aligns and the door opens (original animation).
 2. URL set → the camera steps into the doorway, then `window.location.assign(url)` (same tab).
-3. URL empty → `goToDefi()` fires a `defi-notice` event, `DefiNotice.jsx` shows "🚧 Salle en préparation, revenez bientôt" (`role="status"`), the door closes and the camera returns to the corridor.
+3. Défis built into the museum (`inMuseum: true` in `defiLinks.js`) have their own 3D room instead of a URL: **Salle Cyber** (`contact` door → `src/escape/`, docs/escape) and **Atelier du Conservateur** (`studio` door → `src/atelier/`, docs/docagent). Each is built away from the corridor and reached behind a black fade (`cyberFlow.js` / `atelierFlow.js`); the map and ★ menu open the Atelier through a `defi-open-room` event handled in `Experience.jsx`.
+4. URL empty → `goToDefi()` fires a `defi-notice` event, `DefiNotice.jsx` shows "🚧 Salle en préparation, revenez bientôt" (`role="status"`), the door closes and the camera returns to the corridor.
 
 The same `goToDefi(id)` is used by the map (`NavigationUI.jsx`), deep links (`/gallery`, `/studio`… open that défi once the visitor has entered) and the ★ menu (plain links; "bientôt" when empty). `/admin/logs` is handled in `src/main.jsx` before `<App />` mounts: redirect to `logs.url`, or a standalone `ComingSoonPage`.
 
@@ -65,17 +66,18 @@ Stored in `localStorage` (`elites_achievements`). **Cyber Escape handoff:** on l
 | Route | File | Status |
 |---|---|---|
 | `GET /api/health` | `functions/api/health.js` | `{ ok: true }` |
-| `POST /api/escape/submit` | `functions/api/escape/submit.js` | 501 stub |
-| `POST /api/docagent/run` | `functions/api/docagent/run.js` | 501 stub |
+| `POST /api/escape/submit` | `functions/api/escape/submit.js` | Cyber Escape answers (docs/escape) |
+| `GET /api/docagent/status` | `functions/api/docagent/status.js` | `{ ai, provider, model }` |
+| `POST /api/docagent` (+ `/run` alias) | `functions/api/docagent/index.js` | DocAgent NDJSON stream (docs/docagent) |
 | `GET/POST /api/votes` | `functions/api/votes.js` | 501 stub |
 | `POST /api/log` | `functions/api/log.js` | 501 stub |
 
-Helpers in `functions/_lib/http.js`. `npm run dev` does **not** run the functions: use `npm run dev:full` (Vite + wrangler on 8788, `/api` proxied). `functions/sanity-cdn/` is a leftover of the original project.
+Helpers in `functions/_lib/`: `http.js`, `logger.js` (shared JSON logger), `escape.js`, `llm.js` (the only AI provider module, Groq), `privacy.js`, `docagent.js`. `npm run dev` does **not** run the functions: use `npm run dev:full` (Vite + wrangler on 8788, `/api` proxied). `functions/sanity-cdn/` is a leftover of the original project.
 
 ## Secrets and config
 
 - `.env` (gitignored) holds `VITE_*` values, which end up in the browser: never put a secret there.
-- Server secrets go in `.dev.vars` locally (gitignored) and in Cloudflare Pages env vars in production.
+- Server secrets go in `.dev.vars` locally (gitignored) and in Cloudflare Pages env vars in production: `ESCAPE_SECRET`, `GROQ_API_KEY` (+ optional `GROQ_MODEL`).
 - `.env.example` lists every variable with empty values.
 
 ## Other notes

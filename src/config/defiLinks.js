@@ -1,10 +1,11 @@
 /**
  * Links to the défis. Each défi is its own project; the museum doors only
  * point to them. TO PLUG IN A DÉFI: paste its URL below. Empty = "en préparation".
+ * inMuseum: the défi is built into the museum (a 3D room), the URL is ignored.
  */
 export const DEFI_LINKS = {
   chameleon: { room: "SALLE DES INVENTIONS",    url: "" }, // gallery door
-  docagent:  { room: "ATELIER DU CONSERVATEUR", url: "" }, // studio door
+  docagent:  { room: "ATELIER DU CONSERVATEUR", url: "", inMuseum: true }, // studio door → 3D Atelier (src/atelier)
   detective: { room: "LA FRISE DU TEMPS",       url: "" }, // about door
   escape:    { room: "SALLE CYBER",             url: "" }, // contact door
   logs:      { room: "ADMIN · LOGS",            url: "" }, // no door, menu only

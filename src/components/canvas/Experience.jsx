@@ -10,6 +10,11 @@ import SignSystem from './entrance/SignSystem';
 import { useScene } from '../../context/SceneContext';
 import { Suspense } from 'react';
 import CyberRoom from '../../escape/CyberRoom';
+import AtelierRoom from '../../atelier/AtelierRoom';
+import { useAtelier, getAtelier } from '../../atelier/atelierStore';
+import { enterAtelier } from '../../atelier/atelierFlow';
+import { DEFI_OPEN_ROOM_EVENT } from '../../lib/defiNavigation';
+import { getEscape } from '../../escape/escapeStore';
 import { useEscape } from '../../escape/escapeStore';
 
 // Positioning:
@@ -44,6 +49,28 @@ const Experience = ({ isLoaded, onSceneReady, performanceTier }) => {
         parallaxEnabled: hasEntered && !isTeleporting && !isInRoom
     });
 
+    // Map / ★ menu → a défi built into the museum (today: the DocAgent Atelier).
+    // The doors do this themselves (DoorSection); here we take the camera,
+    // enter the room, and give the corridor view back on exit.
+    useEffect(() => {
+        const onOpen = (e) => {
+            if (e.detail?.id !== 'docagent' || !hasEntered) return;
+            if (getAtelier().inRoom || getEscape().inRoom || getEscape().keypadOpen) return;
+            const saved = { p: camera.position.clone(), r: camera.rotation.clone() };
+            setCameraOverride(true);
+            enterAtelier({
+                anchorZ: camera.position.z,
+                onExit: () => {
+                    camera.position.copy(saved.p);
+                    camera.rotation.copy(saved.r);
+                    setCameraOverride(false);
+                },
+            });
+        };
+        window.addEventListener(DEFI_OPEN_ROOM_EVENT, onOpen);
+        return () => window.removeEventListener(DEFI_OPEN_ROOM_EVENT, onOpen);
+    }, [camera, hasEntered, setCameraOverride]);
+
     // NOTE: Camera override is now managed directly by DoorSection.jsx
     // We removed the useEffect that was calling setCameraOverride here because
     // it conflicted with DoorSection's direct control and caused camera jumps.
@@ -64,6 +91,7 @@ const Experience = ({ isLoaded, onSceneReady, performanceTier }) => {
     // Optimization: Low tier has simpler lighting
     const isLowTier = performanceTier === 'LOW';
     const inCyberRoom = useEscape((s) => s.inRoom);
+    const inAtelier = useAtelier((s) => s.inRoom);
 
     return (
         <>
@@ -103,8 +131,8 @@ const Experience = ({ isLoaded, onSceneReady, performanceTier }) => {
             )}
 
             {/* === INFINITE CORRIDOR (segment -1 SegmentDoors hidden during entrance) === */}
-            {/* Hidden (not unmounted) while the visitor is in the Cyber room */}
-            <group visible={!inCyberRoom}>
+            {/* Hidden (not unmounted) while the visitor is in the Cyber room or the Atelier */}
+            <group visible={!inCyberRoom && !inAtelier}>
                 <InfiniteCorridorManager
                     onDoorEnter={handleDoorEnter}
                     hideDoorsForSegments={hasEntered ? [] : [-1]} // Hide segment -1's doors until entered
@@ -117,6 +145,13 @@ const Experience = ({ isLoaded, onSceneReady, performanceTier }) => {
             {inCyberRoom && (
                 <Suspense fallback={null}>
                     <CyberRoom />
+                </Suspense>
+            )}
+
+            {/* === ATELIER DU CONSERVATEUR (DocAgent, behind the studio door) === */}
+            {inAtelier && (
+                <Suspense fallback={null}>
+                    <AtelierRoom />
                 </Suspense>
             )}
 
