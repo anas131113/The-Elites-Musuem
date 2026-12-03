@@ -5,8 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "dev:api": "wrangler pages dev public --port 8788 --compatibility-date=2025-01-01",
-    "dev:full": "concurrently --kill-others-on-fail --names vite,api --prefix-colors cyan,magenta \"npm:dev\" \"npm:dev:api\"",
+    "dev:api": "wrangler pages dev public --ip 127.0.0.1 --port 8788 --compatibility-date=2025-01-01",
+    "dev:full": "concurrently --names vite,api --prefix-colors cyan,magenta \"npm:dev\" \"npm:dev:api\"",
     "build": "vite build",
     "lint": "eslint .",
     "preview": "vite preview"

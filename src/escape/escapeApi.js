@@ -18,6 +18,7 @@ export async function submitAnswer(puzzle, answer) {
     try { data = await res.json(); } catch { /* non-JSON (e.g. vite dev without functions) */ }
     if (res.status === 429) return { error: 'rate', retryAfter: Number(res.headers.get('Retry-After')) || data?.retryAfter || 60 };
     if (res.status === 403) return { error: 'order', ...data };
-    if (!res.ok || !data) return { error: res.status === 404 || !data ? 'offline' : 'server', status: res.status };
+    const offline = res.status === 404 || res.status === 503 || !data; // 503 = dev proxy without wrangler
+    if (!res.ok || !data) return { error: offline ? 'offline' : 'server', status: res.status };
     return data;
 }
