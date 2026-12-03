@@ -8,6 +8,9 @@ import RoomWarmup from './corridor/RoomWarmup';
 import useInfiniteCamera from '../../hooks/useInfiniteCamera';
 import SignSystem from './entrance/SignSystem';
 import { useScene } from '../../context/SceneContext';
+import { Suspense } from 'react';
+import CyberRoom from '../../escape/CyberRoom';
+import { useEscape } from '../../escape/escapeStore';
 
 // Positioning:
 // - Segment -1's SegmentDoors are at Z=15
@@ -60,6 +63,7 @@ const Experience = ({ isLoaded, onSceneReady, performanceTier }) => {
 
     // Optimization: Low tier has simpler lighting
     const isLowTier = performanceTier === 'LOW';
+    const inCyberRoom = useEscape((s) => s.inRoom);
 
     return (
         <>
@@ -99,12 +103,22 @@ const Experience = ({ isLoaded, onSceneReady, performanceTier }) => {
             )}
 
             {/* === INFINITE CORRIDOR (segment -1 SegmentDoors hidden during entrance) === */}
-            <InfiniteCorridorManager
-                onDoorEnter={handleDoorEnter}
-                hideDoorsForSegments={hasEntered ? [] : [-1]} // Hide segment -1's doors until entered
-                clipSegmentNeg1={!hasEntered} // Clip segment -1 visualization until entered
-                setCameraOverride={setCameraOverride}
-            />
+            {/* Hidden (not unmounted) while the visitor is in the Cyber room */}
+            <group visible={!inCyberRoom}>
+                <InfiniteCorridorManager
+                    onDoorEnter={handleDoorEnter}
+                    hideDoorsForSegments={hasEntered ? [] : [-1]} // Hide segment -1's doors until entered
+                    clipSegmentNeg1={!hasEntered} // Clip segment -1 visualization until entered
+                    setCameraOverride={setCameraOverride}
+                />
+            </group>
+
+            {/* === CYBER ESCAPE ROOM (behind the SALLE CYBER door) === */}
+            {inCyberRoom && (
+                <Suspense fallback={null}>
+                    <CyberRoom />
+                </Suspense>
+            )}
 
             {/* TeleportRoom removed: no 3D rooms anymore (map links go to the défis) */}
         </>

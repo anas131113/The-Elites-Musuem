@@ -1,0 +1,81 @@
+// Cyber Escape terminal (src/escape/CyberTerminal.jsx): dark screen, monospace,
+// teal / coral accents, no heavy glow. Colours from theme2046 CSS variables.
+.cyber-terminal-anchor { pointer-events: none; }
+
+.cyber-terminal {
+    pointer-events: auto;
+    box-sizing: border-box;
+    min-height: 430px;
+    padding: 22px 26px;
+    background: #070C18;
+    color: var(--ui-text, #E3EAF3);
+    border: 1px solid var(--ui-border, rgba(184, 199, 218, .25));
+    font-family: ui-monospace, 'Cascadia Mono', 'Consolas', 'Menlo', monospace;
+    font-size: 15px;
+    line-height: 1.45;
+    text-align: left;
+    user-select: text;
+
+    header { margin-bottom: 10px; }
+    .tag { color: var(--room-escape, #E5736A); font-size: 12px; letter-spacing: .14em; }
+    h2 {
+        margin: 2px 0 0;
+        font-family: var(--font-title, 'Orbitron', sans-serif);
+        font-size: 22px;
+        color: var(--ui-brand, #F1E6C8);
+    }
+    h3 { margin: 14px 0 4px; font-size: 13px; color: var(--ui-muted, #B6BFCB); text-transform: uppercase; letter-spacing: .1em; }
+    .statement { margin: 0; }
+    .muted { margin: 0; color: var(--ui-muted, #B6BFCB); }
+
+    a { color: #5EC4B6; }
+    a:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid #5EC4B6; outline-offset: 2px; }
+    .files { margin: 0; padding-left: 18px; }
+
+    button {
+        font: inherit;
+        color: var(--ui-text, #E3EAF3);
+        background: transparent;
+        border: 1px solid var(--ui-border, rgba(184, 199, 218, .25));
+        padding: 5px 12px;
+        cursor: pointer;
+        &:hover:not(:disabled) { border-color: #5EC4B6; }
+        &:disabled { opacity: .5; cursor: default; }
+    }
+
+    .hints {
+        margin-top: 14px;
+        ol { margin: 6px 0 0; padding-left: 22px; color: var(--ui-brand, #F1E6C8); }
+    }
+
+    .answer {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        margin-top: 16px;
+        label { color: var(--ui-muted, #B6BFCB); }
+        input {
+            flex: 1;
+            font: inherit;
+            color: var(--ui-text, #E3EAF3);
+            background: #0A1120;
+            border: 1px solid var(--ui-border, rgba(184, 199, 218, .25));
+            padding: 6px 10px;
+            text-transform: none;
+        }
+        button[type='submit'] { border-color: #5EC4B6; color: #5EC4B6; }
+    }
+
+    .result {
+        min-height: 1.5em;
+        margin: 10px 0;
+        &.ok { color: #5EC4B6; }
+        &.err { color: var(--room-escape, #E5736A); }
+    }
+
+    .back { margin-top: 4px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .escape-fade { transition: none !important; }
+}
