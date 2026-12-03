@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import data from '../data/innovations.json';
 import { normalize, detectAnomalies } from './quality.js';
 import { computeRanking, runAudit } from './ranking.js';
+import { sha256, buildEntry, verifyJournal } from './journal.js';
 
 describe('normalize', () => {
   it('unifie casse, accents et ponctuation', () => {
@@ -59,5 +60,25 @@ describe('runAudit (effet de la correction)', () => {
   it('somme des deltas = − nombre d’anomalies', () => {
     const sum = audit.comparison.rows.reduce((s, r) => s + r.delta, 0);
     expect(sum).toBe(-audit.anomalies.length);
+  });
+});
+
+describe('journal', () => {
+  const audit = runAudit(data);
+  const base = { decision: 'acceptee', motif: 'Doublons confirmés', audit, sourceRows: data };
+
+  it('empreinte déterministe', async () => {
+    expect(await sha256(data)).toBe(await sha256(data));
+  });
+
+  it('refuse une décision sans motif', async () => {
+    await expect(buildEntry({ ...base, motif: '' })).rejects.toThrow('Motif');
+  });
+
+  it('chaîne valide, puis falsification détectée', async () => {
+    const e1 = await buildEntry(base);
+    const e2 = await buildEntry({ ...base, decision: 'a_verifier', prevHash: e1.hash });
+    expect(await verifyJournal([e1, e2])).toBe(true);
+    expect(await verifyJournal([{ ...e1, motif: 'falsifié' }, e2])).toBe(false);
   });
 });
