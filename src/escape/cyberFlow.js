@@ -23,8 +23,10 @@ export function roomReady() {
     setEscape({ fade: false });
 }
 
+let exiting = false;
 export async function exitCyberRoom() {
-    if (!getEscape().inRoom) return;
+    if (!getEscape().inRoom || exiting) return; // Esc spam / double click: one exit
+    exiting = true;
     setEscape({ fade: true });
     await wait(fadeMs());
     setEscape({ inRoom: false, activePuzzle: null });
@@ -32,4 +34,5 @@ export async function exitCyberRoom() {
     exitHandler = null;
     await wait(50);
     setEscape({ fade: false });
+    exiting = false;
 }

@@ -15,7 +15,7 @@ import NeonFrame from '../NeonFrame';
 import { WallTrim } from './CorridorShell';
 import CyberLock from '../../../escape/CyberLock';
 import { lockEvent } from '../../../escape/lockEvents';
-import { useEscape, setEscape, unlockCyber } from '../../../escape/escapeStore';
+import { useEscape, setEscape, getEscape, unlockCyber } from '../../../escape/escapeStore';
 import Keypad3D from '../../../escape/Keypad3D';
 import { enterCyberRoom } from '../../../escape/cyberFlow';
 import { prefersReducedMotion } from '../../../config/theme2046';
@@ -213,6 +213,9 @@ const DoorSection = ({
     const openKeypadRef = useRef();
     const enterCyberDoorRef = useRef();
     const [showKeypad, setShowKeypad] = useState(false);
+    const showKeypadRef = useRef(false);   // keypad open and closable
+    const closeKeypadRef = useRef();
+    const keypadHitRef = useRef(false);    // pointer went down on the keypad or this door
     // Save position ALIGNED with door (intermediate step for exit)
     const doorAlignedState = useRef({ x: 0, y: 0, z: 0, rotationY: 0 });
     // Save position after flying through corridor (before final rotation) 
@@ -420,6 +423,12 @@ const DoorSection = ({
         // e might be null or synthetic from teleport
         e?.stopPropagation?.();
         const isTeleport = e?.isTeleport || false;
+        // Keypad open in front of this door: clicking the door again = way back out
+        if (showKeypadRef.current) { closeKeypadRef.current?.(); return; }
+        // Another door's keypad / the Cyber room is active: ignore
+        if (getEscape().keypadOpen || getEscape().inRoom) return;
+        // A camera move is already playing (door animation): never start a second one
+        if (!isTeleport && gsap.isTweening(camera.position)) return;
         if (isAnimating || defiBusyRef.current) return;
 
         // Locked SALLE CYBER: the door doesn't open; the padlock shakes and,
@@ -686,6 +695,7 @@ const DoorSection = ({
     // Camera back to where the visitor stood before clicking, release control
     const returnToCorridor = () => {
         const saved = savedCameraState.current;
+        gsap.killTweensOf(camera.position); // e.g. the keypad approach still running
         const done = () => {
             camera.position.set(saved.x, saved.y, saved.z);
             camera.rotation.set(saved.rotationX, saved.rotationY, saved.rotationZ);
@@ -714,25 +724,54 @@ const DoorSection = ({
         const to = { x: camera.position.x + dir.x * 0.6, z: camera.position.z + dir.z * 0.6 };
         if (prefersReducedMotion()) camera.position.set(to.x, camera.position.y, to.z);
         else gsap.to(camera.position, { ...to, duration: 0.6, ease: 'power2.out' });
+        showKeypadRef.current = true;
         setShowKeypad(true);
         setEscape({ keypadOpen: true });
     };
+    // Close = typed digits cleared (Keypad3D unmounts), camera back, scroll/walk again
     const closeKeypad = () => {
+        if (!showKeypadRef.current) return;
+        showKeypadRef.current = false;
         keypadModeRef.current = false;
         setShowKeypad(false);
         setEscape({ keypadOpen: false });
         returnToCorridor();
     };
+    closeKeypadRef.current = closeKeypad;
     const onKeypadCorrect = () => {
+        showKeypadRef.current = false; // the door now takes over; closing is ignored
         unlockCyber();          // remembered in localStorage, frame line → teal
         lockEvent('open');      // padlock opens
     };
     const onKeypadSuccess = () => {
         keypadModeRef.current = false;
         setShowKeypad(false);
+        setEscape({ keypadOpen: false });
         // the door now opens normally and the visitor enters the Cyber room
         enterCyberDoorRef.current?.();
     };
+
+    // Keypad open: a click anywhere else, the wheel, a swipe or an arrow key
+    // closes it (scroll can't leave the camera half-way)
+    useEffect(() => {
+        if (!showKeypad) return;
+        const close = () => closeKeypadRef.current?.();
+        const onClick = () => {
+            if (keypadHitRef.current) { keypadHitRef.current = false; return; }
+            close();
+        };
+        const onKey = (e) => { if (['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown'].includes(e.key)) close(); };
+        window.addEventListener('click', onClick);
+        window.addEventListener('wheel', close, { passive: true });
+        window.addEventListener('touchmove', close, { passive: true });
+        window.addEventListener('keydown', onKey);
+        return () => {
+            window.removeEventListener('click', onClick);
+            window.removeEventListener('wheel', close);
+            window.removeEventListener('touchmove', close);
+            window.removeEventListener('keydown', onKey);
+        };
+    }, [showKeypad]);
 
     // Open the SALLE CYBER door, step in, fade into the Cyber room (src/escape)
     enterCyberDoorRef.current = () => {
@@ -1310,12 +1349,14 @@ const DoorSection = ({
 
                     {/* === SALLE CYBER keypad, floating next to the door === */}
                     {isCyber && showKeypad && (
-                        <Keypad3D
-                            position={[doorPivotX + doorMeshX + (side === 'left' ? 1.0 : -1.0), -0.05, 0.4]}
-                            onCorrect={onKeypadCorrect}
-                            onSuccess={onKeypadSuccess}
-                            onClose={closeKeypad}
-                        />
+                        <group onPointerDown={() => { keypadHitRef.current = true; }}>
+                            <Keypad3D
+                                position={[doorPivotX + doorMeshX + (side === 'left' ? 1.0 : -1.0), -0.05, 0.4]}
+                                onCorrect={onKeypadCorrect}
+                                onSuccess={onKeypadSuccess}
+                                onClose={closeKeypad}
+                            />
+                        </group>
                     )}
 
                     {/* === DOOR PANEL (pivots for opening) === */}
@@ -1334,6 +1375,7 @@ const DoorSection = ({
                         <mesh
                             position={[doorMeshX, -0.2, 0.005]}
                             onClick={handleClick}
+                            onPointerDown={() => { if (showKeypadRef.current) keypadHitRef.current = true; }}
                             onPointerEnter={handlePointerEnter}
                             onPointerLeave={handlePointerLeave}
                         >
