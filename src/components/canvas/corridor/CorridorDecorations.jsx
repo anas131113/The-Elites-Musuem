@@ -17,6 +17,10 @@ import { isTouchDevice } from '../../../utils/deviceDetect';
  *   Bezpieczne strefy dekoracji: -5 do -15, -20 do -30, -34 do -46, -50 do -60, -64 do -75
  */
 
+// Cyber Escape clue (2nd empty frame). The keypad code is meant to be found here.
+// (No eyes emoji: the sketch font has no emoji glyphs.)
+const CLUE_TEXT = "Vous avez l'air d'un\npassionné de cyber…\n\nVoici le code de\ndéverrouillage : 1337";
+
 // Globalne zmienne dla useFrame, aby uniknąć alokacji pamięci w każdej klatce i zapobiec ścinkom (GC stalls)
 const tempPos = new THREE.Vector3();
 const tempRot = new THREE.Quaternion();
@@ -247,10 +251,12 @@ const InspectableFrame = ({ frame, wallX, frameTexture, framePaintedTexture, CAB
                 }}
                 onPointerEnter={(e) => {
                     e.stopPropagation();
+                    if (frame.clue) document.body.style.cursor = 'pointer';
                     if (!isInspected && !isMobile) setIsHovered(true);
                 }}
                 onPointerLeave={(e) => {
                     e.stopPropagation();
+                    if (frame.clue) document.body.style.cursor = 'auto';
                     setIsHovered(false);
                 }}
             >
@@ -305,13 +311,14 @@ const InspectableFrame = ({ frame, wallX, frameTexture, framePaintedTexture, CAB
                         frame.signatureY !== undefined ? frame.signatureY : (-frame.height / 2 + 0.15),
                         0.02
                     ]}
-                    fontSize={frame.signatureSize || 0.12}
+                    fontSize={frame.clue && (isHovered || isInspected) ? 0.095 : (frame.signatureSize || 0.12)}
+                    textAlign="center"
                     font={CABIN_SKETCH_URL}
                     color={frame.signatureColor || "#333333"}
                     anchorX="center"
                     anchorY="middle"
                 >
-                    {frame.signature}
+                    {frame.clue && (isHovered || isInspected) ? CLUE_TEXT : frame.signature}
                 </Text>
             )}
         </group>
@@ -417,6 +424,7 @@ const CorridorDecorations = ({ segmentLength, zOffset, corridorWidth = 4, corrid
             height: 2.5 / 1.785,
             y: 0.35,
             id: 'frame-4',
+            clue: true, // Cyber Escape: shows the keypad code on hover / click
             signature: "Cadre vide !\nUne invention\nviendra ici...",
             signatureX: 0,
             signatureY: 0,

@@ -13,6 +13,9 @@ import { ROOMS } from '../../../data/rooms';
 import { inkText } from '../neon';
 import NeonFrame from '../NeonFrame';
 import { WallTrim } from './CorridorShell';
+import CyberLock from '../../../escape/CyberLock';
+import { lockEvent } from '../../../escape/lockEvents';
+import { useEscape, announce } from '../../../escape/escapeStore';
 import { NIGHT_ENABLED } from '../nightMode';
 import { THEME_2046, ROOM_COLORS } from '../../../config/theme2046';
 import { ROOM_TO_DEFI } from '../../../config/defiLinks';
@@ -140,7 +143,13 @@ const DoorSection = ({
 
     // Displayed sign text (museum names). Font shrinks so the longest line fits the 1.3-wide sign.
     const signLines = ROOMS[doorId]?.signLines || [];
-    const roomColor = ROOM_COLORS[ROOM_TO_DEFI[doorId]] || THEME_2046.palette.line;
+    // SALLE CYBER (room id 'contact') is locked until the keypad code is found
+    const isCyber = doorId === 'contact';
+    const cyberUnlocked = useEscape((s) => s.cyberUnlocked);
+    const cyberLocked = isCyber && !cyberUnlocked;
+    const roomColor = isCyber && cyberUnlocked
+        ? THEME_2046.escape.success
+        : (ROOM_COLORS[ROOM_TO_DEFI[doorId]] || THEME_2046.palette.line);
     const signFontSize = useMemo(() => {
         const longest = signLines.reduce((m, l) => Math.max(m, l.length), 0) || 1;
         return Math.min(0.25, 1.1 / (longest * 0.62));
@@ -405,6 +414,13 @@ const DoorSection = ({
         const isTeleport = e?.isTeleport || false;
         if (isAnimating || defiBusyRef.current) return;
 
+        // Locked SALLE CYBER: the door doesn't open, the padlock shakes
+        if (cyberLocked && !isOpen) {
+            lockEvent('shake');
+            announce('Salle Cyber verrouillée : trouvez le code caché dans le musée.');
+            return;
+        }
+
         if (isOpen) {
             closeDoor();
             return;
@@ -520,7 +536,7 @@ const DoorSection = ({
                 runDefiDoorRef.current?.();
             }
         });
-    }, [camera, side, isOpen, isAnimating, setCameraOverride, isFastTeleport]);
+    }, [camera, side, isOpen, isAnimating, setCameraOverride, isFastTeleport, cyberLocked]);
 
     const openDoor = useCallback((fastMode = false) => {
         if (!doorRef.current) return;
@@ -1195,6 +1211,14 @@ const DoorSection = ({
                     {/* === DOOR PANEL (pivots for opening) === */}
                     {/* Pivot Z at 0.01 to be slightly behind frame but in front of wall if needed, or just flush */}
                     <group ref={doorRef} position={[doorPivotX, 0, 0.01]}>
+                        {/* SALLE CYBER padlock + "accès restreint" plaque (moves with the door) */}
+                        {isCyber && (
+                            <CyberLock
+                                unlocked={cyberUnlocked}
+                                lockPosition={[doorMeshX, -0.25, 0.03]}
+                                plaquePosition={[doorMeshX, 0.45, 0.03]}
+                            />
+                        )}
                         {/* Clickable hitbox (invisible) for pointer events */}
                         <mesh
                             position={[doorMeshX, -0.2, 0.005]}

@@ -80,6 +80,14 @@ export const THEME_2046 = {
         lineHeight: 1.45,
     },
 
+    // Cyber Escape (Salle Cyber = ROOM_COLORS.escape coral)
+    escape: {
+        success: '#5EC4B6',      // unlocked / solved / victory (muted teal)
+        keypadCode: '1337',      // NOT secret: it is written on a frame in the corridor
+        hintPenaltySec: 60,
+        fadeMs: 450,             // black fade between corridor and Cyber room
+    },
+
     hologram: {
         color: '#5EC4B6',      // wireframe globe (muted teal)
         turnSeconds: 20,       // one full turn

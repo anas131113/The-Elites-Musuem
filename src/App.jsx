@@ -20,6 +20,7 @@ import { useDocumentMeta } from './hooks/useDocumentMeta';
 import posthog from 'posthog-js';
 import { loadSanityData } from './data/museumData';
 import DefiNotice from './components/ui/DefiNotice';
+import EscapeAnnouncer from './components/ui/EscapeAnnouncer';
 import { goToDefi } from './lib/defiNavigation';
 
 // PostHog analytics: OFF unless VITE_POSTHOG_KEY is set (no tracking by default).
@@ -221,6 +222,7 @@ function AppContent() {
               <ScreenReaderOverlay />
               {/* "Salle en préparation" toast for défi doors without a URL */}
               <DefiNotice />
+              <EscapeAnnouncer />
             </>
           )}
 
