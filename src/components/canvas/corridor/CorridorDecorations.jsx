@@ -19,6 +19,10 @@ import { isTouchDevice } from '../../../utils/deviceDetect';
 
 // Cyber Escape clue (2nd empty frame). The keypad code is meant to be found here.
 // (No eyes emoji: the sketch font has no emoji glyphs.)
+import { useEscape } from '../../../escape/escapeStore';
+import { BRAND_TEXT, LINE_TEXT, inkText } from '../neon';
+import { THEME_2046 } from '../../../config/theme2046';
+
 const CLUE_TEXT = "Vous avez l'air d'un\npassionné de cyber…\n\nVoici le code de\ndéverrouillage : 1337";
 
 // Globalne zmienne dla useFrame, aby uniknąć alokacji pamięci w każdej klatce i zapobiec ścinkom (GC stalls)
@@ -120,6 +124,7 @@ const InspectableFrame = ({ frame, wallX, frameTexture, framePaintedTexture, CAB
 
     const [isHovered, setIsHovered] = useState(false);
     const [isInspected, setIsInspected] = useState(false);
+    const escapeReward = useEscape((s) => s.reward); // INV-2039 restored by the Cyber Escape
 
     // Sprawdzamy czy to urządzenie dotykowe (telefon/tablet) by całkowicie wyłączyć efekt hover i podnieść wydajność
     const isTouch = useMemo(() => isTouchDevice(), []);
@@ -303,8 +308,23 @@ const InspectableFrame = ({ frame, wallX, frameTexture, framePaintedTexture, CAB
                 />
             )}
 
+            {/* Cyber Escape reward: the restored invention (from the server response) */}
+            {frame.reward && escapeReward && (
+                <group position={[0, 0, 0.02]}>
+                    <Text font={CABIN_SKETCH_URL} fontSize={0.12} {...BRAND_TEXT} anchorX="center" anchorY="middle" position={[0, 0.3, 0]} maxWidth={frame.width * 0.75} textAlign="center">
+                        {escapeReward.title}
+                    </Text>
+                    <Text font={CABIN_SKETCH_URL} fontSize={0.065} {...LINE_TEXT} anchorX="center" anchorY="middle" position={[0, 0.02, 0]} maxWidth={frame.width * 0.72} textAlign="center" lineHeight={1.3}>
+                        {`${escapeReward.id} · ${escapeReward.year}\n${escapeReward.shortDescription}`}
+                    </Text>
+                    <Text font={CABIN_SKETCH_URL} fontSize={0.06} {...inkText(THEME_2046.escape.success)} anchorX="center" anchorY="middle" position={[0, -0.32, 0]}>
+                        Restaurée par vous
+                    </Text>
+                </group>
+            )}
+
             {/* PODPIS */}
-            {frame.signature && (
+            {frame.signature && !(frame.reward && escapeReward) && (
                 <Text
                     position={[
                         frame.signatureX !== undefined ? frame.signatureX : (frame.width / 2 - 0.1),
@@ -411,6 +431,7 @@ const CorridorDecorations = ({ segmentLength, zOffset, corridorWidth = 4, corrid
             height: 2.5 / 1.785,
             y: 0.25,
             id: 'frame-3',
+            reward: true, // Cyber Escape reward: shows INV-2039 once restored
             signature: "Cadre vide !\nUne invention\nviendra ici...",
             signatureX: 0,
             signatureY: 0,

@@ -11,6 +11,8 @@ import NeonFloor from '../components/canvas/corridor/NeonFloor';
 import { WallTrim } from '../components/canvas/corridor/CorridorShell';
 import { Padlock } from './CyberLock';
 import CyberTerminal from './CyberTerminal';
+import CyberVictory from './CyberVictory';
+import { CheckMark } from './CheckMark';
 import { PUZZLES, BRIEFING } from './puzzles';
 import { useEscape, setEscape, getEscape, announce, elapsedSeconds, formatTime } from './escapeStore';
 import { roomReady, exitCyberRoom } from './cyberFlow';
@@ -23,7 +25,7 @@ import { roomReady, exitCyberRoom } from './cyberFlow';
  * is unlit) that turns teal on victory.
  * Three doors (WEB / CRYPTO / FORENSICS) → alcove with a terminal (CyberTerminal).
  */
-export const ROOM_X = 60;
+const ROOM_X = 60; // room built away from the corridor
 const W = 9, D = 9, H = 3.5;
 const HH = H / 2;
 const BACK_Z = -D / 2;
@@ -53,25 +55,16 @@ const lineMat = (color) => {
     return lineCache[color];
 };
 
-/** Drawn check mark (fonts have no ✓). */
-export const CheckMark = ({ color = TEAL, size = 0.25, ...props }) => {
-    const m = inkMaterial(color);
-    const t = size * 0.14;
-    return (
-        <group {...props}>
-            <mesh material={m} position={[-size * 0.22, -size * 0.08, 0]} rotation={[0, 0, -Math.PI / 4]}>
-                <planeGeometry args={[size * 0.45, t]} />
-            </mesh>
-            <mesh material={m} position={[size * 0.12, size * 0.05, 0]} rotation={[0, 0, Math.PI / 3.2]}>
-                <planeGeometry args={[size * 0.8, t]} />
-            </mesh>
-        </group>
-    );
-};
-
-const PuzzleDoor = ({ puzzle, x, state, active, onOpen, doorMeshRef }) => {
+const PuzzleDoor = ({ puzzle, x, state, active, onOpen, doorMeshRef, celebrateDelay }) => {
     const pivotRef = useRef();
     const lockRef = useRef();
+    const checkRef = useRef();
+
+    // Victory: the door checks light up one by one
+    useEffect(() => {
+        if (celebrateDelay == null || !checkRef.current || prefersReducedMotion()) return;
+        gsap.fromTo(checkRef.current.scale, { x: 0.2, y: 0.2, z: 0.2 }, { x: 1, y: 1, z: 1, duration: 0.6, delay: celebrateDelay, ease: 'back.out(2.5)' });
+    }, [celebrateDelay]);
     const color = stateColor(state);
     const geo = useMemo(() => {
         const box = new THREE.BoxGeometry(DOOR_W, DOOR_H, 0.05);
@@ -130,7 +123,11 @@ const PuzzleDoor = ({ puzzle, x, state, active, onOpen, doorMeshRef }) => {
                             <Padlock scale={1.1} />
                         </group>
                     )}
-                    {state === 'solved' && <CheckMark size={0.34} position={[0, -DOOR_H * 0.22, 0.035]} />}
+                    {state === 'solved' && (
+                        <group ref={checkRef} position={[0, -DOOR_H * 0.22, 0.035]}>
+                            <CheckMark size={0.34} />
+                        </group>
+                    )}
                     {state === 'open' && (
                         <Text font={BODY_FONT} fontSize={0.07} {...inkText(TEAL)} anchorX="center" anchorY="middle" position={[0, -DOOR_H * 0.22, 0.03]}>
                             OUVERT
@@ -367,13 +364,13 @@ const CyberRoom = () => {
                     OPÉRATION MÉMOIRE EFFACÉE
                 </Text>
             )}
-            <group position={[0, 0.86, BACK_Z + 0.03]}>
+            {!victory && <group position={[0, 0.86, BACK_Z + 0.03]}>
                 <mesh material={inkMaterial(P.dim, { opacity: 0.9 })}><planeGeometry args={[3.5, 0.66]} /></mesh>
                 <NeonFrame width={3.5} height={0.66} bottom color={victory ? TEAL : CORAL} intensity={0.8} thickness={0.01} position={[0, 0, 0.003]} />
                 <Text font={BODY_FONT} fontSize={0.075} {...inkText(P.text)} anchorX="center" anchorY="middle" position={[0, 0, 0.006]} maxWidth={3.25} textAlign="center" lineHeight={1.3}>
                     {BRIEFING}
                 </Text>
-            </group>
+            </group>}
             <Timer position={[3.35, 1.1, BACK_Z + 0.03]} />
             <Progress solved={solved} position={[3.35, 0.78, BACK_Z + 0.03]} />
             <ExitSign position={[-3.6, 0.92, BACK_Z + 0.03]} />
@@ -390,6 +387,7 @@ const CyberRoom = () => {
                         active={activePuzzle === pz.id}
                         onOpen={openPuzzle}
                         doorMeshRef={doorMeshRefs[i]}
+                        celebrateDelay={victory ? 0.3 + i * 0.45 : null}
                     />
                     {activePuzzle === pz.id && (
                         <CyberTerminal
@@ -402,6 +400,7 @@ const CyberRoom = () => {
                 </group>
             ))}
 
+            {victory && <CyberVictory position={[0, 1.3, BACK_Z + 0.04]} />}
         </group>
     );
 };
