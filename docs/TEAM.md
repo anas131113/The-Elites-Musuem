@@ -50,9 +50,17 @@ npm run dev               # http://localhost:5173
 ## Notes per défi
 
 ### Cyber Escape
-- `INV-2039` is a locked stub in `src/data/inventions.json` (`title: "???"`, `locked: true`). Its real content is in `functions/_data/inv-2039.json`, server side only. The escape's backend must check the answers and **return that content only once the mission is solved**. Never copy its title or text into `src/` or `public/`.
-- **Achievement handoff:** when the mission is solved, set `localStorage.setItem('elites_escape_solved', 'true')`. On its next load the museum unlocks "Gardien de la Mémoire" (`src/context/AchievementsContext.jsx`).
-  ⚠️ localStorage is **per domain**: this only works if the escape runs on the museum's domain (e.g. `museum.example/escape/`). If it is on another domain, it won't fire; we'll handle it later (e.g. a `?escape=solved` return link checked by the museum, or a signed token).
+- **Built into the museum** (not an external link): locked SALLE CYBER door → keypad → 3D Cyber
+  room with 3 puzzles → victory. Full guide: [docs/escape/README.md](escape/README.md),
+  solutions for the jury: [docs/escape/SOLUTIONS.md](escape/SOLUTIONS.md).
+- The SALLE CYBER door ignores `DEFI_LINKS.escape.url`; the ★ menu entry still uses it.
+- Answers are checked only by `functions/api/escape/submit.js` (hashes, signed cookie, rate limit).
+  Needs `ESCAPE_SECRET` (`.dev.vars` locally, Cloudflare env var in production).
+- Test the full run with `npm run build && npx wrangler pages dev dist` (`npm run dev` has no Functions).
+- Never put an answer in `src/` or `public/`. Regenerate puzzle files with
+  `node scripts/escape/generate-puzzles.mjs`.
+- INV-2039's real content stays in `functions/_data/inv-2039.json`; it is returned only after
+  the 3 puzzles and then shown on a corridor frame.
 
 ### Logs
 - `/admin/logs` on the museum redirects to `DEFI_LINKS.logs.url` (or shows "en préparation").
