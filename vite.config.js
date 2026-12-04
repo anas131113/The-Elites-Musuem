@@ -39,6 +39,15 @@ export default defineConfig({
   resolve: {
     dedupe: ['react', 'react-dom', 'three', '@react-three/fiber', '@react-three/drei', 'gsap'],
   },
+  // Caméléon room (src/chameleon) imports these three addons: pre-bundled so opening
+  // the room the first time never makes the dev server re-optimize and reload the page
+  optimizeDeps: {
+    include: [
+      'three/addons/controls/OrbitControls.js',
+      'three/addons/environments/RoomEnvironment.js',
+      'three/addons/geometries/RoundedBoxGeometry.js',
+    ],
+  },
   server: {
     proxy: {
       // Cloudflare Pages Functions run by `npm run dev:api` (wrangler, port 8788).

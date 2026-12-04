@@ -8,6 +8,8 @@ import { useDefiOverlay, closeDefiOverlay } from '../../lib/defiOverlay';
  * Keys / wheel stop here so the museum (paused underneath) doesn't move.
  */
 const DocAgentApp = lazy(() => import('../../../apps/docagent/src/App.jsx'));
+// Caméléon (SALLE DES INVENTIONS): their room, loaded only when the door opens
+const ChameleonRoom = lazy(() => import('./ChameleonRoom'));
 
 class DefiErrorBoundary extends Component {
     state = { error: null };
@@ -35,6 +37,20 @@ const DefiOverlay = () => {
     const ref = useRef(null);
     // Focus the layer so keys go to it (not to the museum's window shortcuts)
     useEffect(() => { if (open) ref.current?.focus(); }, [open]);
+    if (open === 'chameleon') {
+        // Their room listens to keys / wheel on window itself: nothing is stopped here;
+        // the museum's own input is off while it's open (Experience.jsx: scrollEnabled).
+        return (
+            <div role="dialog" aria-label="Salle des Inventions · Caméléon"
+                style={{ position: 'fixed', inset: 0, zIndex: 2000, background: '#151b46' }}>
+                <DefiErrorBoundary onExit={closeDefiOverlay}>
+                    <Suspense fallback={null}>
+                        <ChameleonRoom onExit={closeDefiOverlay} />
+                    </Suspense>
+                </DefiErrorBoundary>
+            </div>
+        );
+    }
     if (open !== 'docagent') return null;
     return (
         <div
