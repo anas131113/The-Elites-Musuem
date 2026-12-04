@@ -7,7 +7,7 @@ export const DEFI_LINKS = {
   chameleon: { room: "SALLE DES INVENTIONS",    url: "", overlay: true }, // gallery door → Caméléon room (src/chameleon) over the museum
   docagent:  { room: "ATELIER DU CONSERVATEUR", url: "", overlay: true }, // studio door → the team's app (apps/docagent) over the museum, see DefiOverlay.jsx
   detective: { room: "DATA DETECTIVE",          url: "", kiosk: true }, // no door: their kiosk in the corridor (+ ★ menu, map) → src/lib/dataDetectiveBridge.js
-  escape:    { room: "SALLE CYBER",             url: "" }, // contact door
+  escape:    { room: "SALLE CYBER",             url: "", overlay: true, door: true }, // contact door: keypad 1337, then their game (public/cyber-escape) in the overlay; ★ / map lead to the door
   logs:      { room: "MUSEUM WATCH",            url: "", overlay: true }, // about door → their Museum Watch room (src/museumWatch) over the museum
 };
 

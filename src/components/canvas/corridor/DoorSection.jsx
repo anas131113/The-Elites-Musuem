@@ -23,7 +23,7 @@ import { NIGHT_ENABLED } from '../nightMode';
 import { THEME_2046, ROOM_COLORS } from '../../../config/theme2046';
 import { ROOM_TO_DEFI } from '../../../config/defiLinks';
 import { getDefiLink, goToDefi } from '../../../lib/defiNavigation';
-import { DEFI_OVERLAY_CLOSED } from '../../../lib/defiOverlay';
+import { DEFI_OVERLAY_CLOSED, openDefiOverlay } from '../../../lib/defiOverlay';
 
 // Constants from CorridorSegment
 const WALL_X_OUTER = 3.5;
@@ -159,6 +159,22 @@ const DoorSection = ({
         const longest = signLines.reduce((m, l) => Math.max(m, l.length), 0) || 1;
         return Math.min(0.25, 1.1 / (longest * 0.62));
     }, [signLines]);
+
+    // ★ menu / map → SALLE CYBER: the nearest Cyber door offers its own click (src/lib/cyberDoorBridge.js)
+    const handleClickRef = useRef();
+    useEffect(() => {
+        if (!isCyber) return undefined;
+        const offer = (e) => {
+            if (!groupRef.current) return;
+            const p = new THREE.Vector3();
+            groupRef.current.getWorldPosition(p);
+            const c = new THREE.Vector3();
+            camera.getWorldPosition(c);
+            e.detail.push({ dist: p.distanceTo(c), go: () => handleClickRef.current?.({ stopPropagation: () => {} }) });
+        };
+        window.addEventListener('cyber:offer', offer);
+        return () => window.removeEventListener('cyber:offer', offer);
+    }, [isCyber, camera]);
 
     // Listen for pending door click (auto-click after teleport)
     useEffect(() => {
@@ -552,17 +568,13 @@ const DoorSection = ({
                     openKeypadRef.current?.();
                     return;
                 }
-                if (isCyber) {
-                    // Unlocked SALLE CYBER: open and walk into the 3D Cyber room
-                    enterCyberDoorRef.current?.();
-                    return;
-                }
                 // Défi doors (no 3D rooms anymore): open the door, then go to the
                 // défi URL or show "salle en préparation" and come back.
                 runDefiDoorRef.current?.();
             }
         });
     }, [camera, side, isOpen, isAnimating, setCameraOverride, isFastTeleport, cyberLocked, isCyber]);
+    handleClickRef.current = handleClick;
 
     const openDoor = useCallback((fastMode = false) => {
         if (!doorRef.current) return;
@@ -679,7 +691,8 @@ const DoorSection = ({
                         z: camera.position.z + dir.z * 1.5,
                         duration: 0.7,
                         ease: 'power2.in',
-                        onComplete: () => goToDefi(doorId),
+                        // SALLE CYBER: past the keypad, straight to their game (goToDefi would lead back to the door)
+                        onComplete: () => (isCyber ? openDefiOverlay(ROOM_TO_DEFI[doorId]) : goToDefi(doorId)),
                     });
                     return;
                 }
@@ -763,8 +776,8 @@ const DoorSection = ({
         keypadModeRef.current = false;
         setShowKeypad(false);
         setEscape({ keypadOpen: false });
-        // the door now opens normally and the visitor enters the Cyber room
-        enterCyberDoorRef.current?.();
+        // the door now opens and their Cyber Escape game opens in the overlay
+        runDefiDoorRef.current?.();
     };
 
     // Keypad open: a click anywhere else, the wheel, a swipe or an arrow key
