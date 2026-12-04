@@ -74,6 +74,18 @@ npm run dev               # http://localhost:5173
 - Our earlier museum-style 3D Atelier is in `src/_unused/atelier/` (not rendered).
 - Test: `npm run dev:full`, then `node scripts/docagent/smoke.mjs`.
 
+### Data Detective
+- Their code, unchanged: `src/components/DataDetective/` (Observatory 3D room, kiosk, HUD, store,
+  rules + 12 Vitest tests: `npm test`). Jury guide: `DATA_DETECTIVE.md` (repo root).
+- Entry: their kiosk hangs in the corridor (every segment, between Gallery and Studio doors);
+  click → camera flight + scan → Observatory; « Quitter » / Échap → back where you stood.
+  The LA FRISE DU TEMPS door, the map and the ★ menu start the same entry
+  (`kiosk: true` in `defiLinks.js`, `src/lib/dataDetectiveBridge.js`: nearest kiosk).
+- Their only change for the museum: `DataDetectiveSign.jsx` answers the `dd:offer` event (8 lines).
+- Our glue: `DataDetectiveGlue.jsx` (their materials skip night mode; no kiosk click while our
+  camera moves), `DataDetectiveRenderMode.jsx` (in the Observatory: their original renderer look,
+  no bloom of ours).
+
 ### Logs
 - `/admin/logs` on the museum redirects to `DEFI_LINKS.logs.url` (or shows "en préparation").
 - `src/lib/logger.js` / `functions/api/log.js` are still stubs if you want the museum to report its own errors.
