@@ -27,3 +27,7 @@ Allow: /
 # Archives internes (ne pas indexer)
 User-agent: *
 Disallow: /archives-2046/
+
+# Cyber Escape (their robots.txt line: part of the door 2 puzzle)
+User-agent: *
+Disallow: /sauvegarde-2026.txt

@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Panneau d'administration</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  body{margin:0;min-height:100vh;display:grid;place-items:center;background:#1a0f12;color:#f3d9d4;font-family:Consolas,monospace}
+  main{max-width:34rem;padding:2rem;border:2px solid #c2410c}
+  h1{margin:0 0 1rem;font-size:1.4rem}
+  input{width:100%;padding:.6rem;margin:.3rem 0;background:#2a1a1e;border:1px solid #6b3a3a;color:inherit}
+</style>
+</head>
+<body>
+<!-- TODO: supprimer /sauvegarde-2026.txt avant la mise en prod -->
+<main>
+  <h1>Panneau d'administration de {{ site_name }}</h1>
+  <p>Ce panneau a été pris en otage. Les identifiants ont été changés.</p>
+  <input placeholder="Identifiant" disabled>
+  <input placeholder="Mot de passe" type="password" disabled>
+  <p>Connexion impossible.</p>
+</main>
+</body>
+</html>

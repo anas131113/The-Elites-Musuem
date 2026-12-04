@@ -1,0 +1,394 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cyber Escape Challenge</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#050811;--panel:rgba(7,12,28,.78);--line:rgba(157,180,255,.15);--text:#f4f7ff;--muted:#98a7c7;--accent:#71f7c8;--gold:#ffc66d;--bad:#ff6f91}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:15px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow:hidden}
+  canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+  body::after{content:"";position:fixed;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(3,7,18,.44),transparent 26%,transparent 68%,rgba(3,7,18,.18)),radial-gradient(circle at 50% 40%,transparent 20%,rgba(2,4,12,.52) 100%);z-index:2}
+  #hud{position:fixed;z-index:5;top:0;left:0;width:100%;height:100%;pointer-events:none}
+  #hud>*{pointer-events:auto}
+  .topbar{position:absolute;top:22px;left:28px;right:28px;height:54px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line)}
+  .brand{display:flex;align-items:center;gap:12px}
+  .brand-mark{width:36px;height:36px;border:1px solid rgba(113,247,200,.5);transform:rotate(45deg);display:grid;place-items:center;box-shadow:0 0 24px rgba(113,247,200,.12)}
+  .brand-mark::before{content:"";width:16px;height:16px;border:1px solid var(--accent);border-radius:50%;box-shadow:0 0 12px var(--accent)}
+  .brand-copy{font:600 11px "IBM Plex Mono",monospace;text-transform:uppercase;letter-spacing:.16em}
+  .brand-copy strong{display:block;font-size:13px;color:var(--accent);letter-spacing:.08em}
+  .world-chip{display:flex;align-items:center;gap:10px;padding:8px 12px;border:1px solid var(--line);border-radius:999px;background:rgba(5,10,24,.42);font:600 11px "IBM Plex Mono",monospace;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+  .world-chip i{width:7px;height:7px;border-radius:50%;background:var(--accent);box-shadow:0 0 12px var(--accent)}
+  #mission{position:absolute;left:28px;bottom:26px;width:310px;padding:15px 18px;border:1px solid var(--line);border-radius:16px;background:linear-gradient(135deg,rgba(10,18,38,.82),rgba(5,9,22,.5));backdrop-filter:blur(14px);box-shadow:0 18px 60px rgba(0,0,0,.18)}
+  .eyebrow{color:var(--accent);font:600 10px "IBM Plex Mono",monospace;text-transform:uppercase;letter-spacing:.18em}
+  #progress{margin:5px 0 12px;font-size:18px;font-weight:600}
+  .world-map{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+  .world-dot{height:3px;border-radius:99px;background:rgba(152,167,199,.16);overflow:hidden}
+  .world-dot.active{background:var(--gold);box-shadow:0 0 12px rgba(255,198,109,.7)}
+  .world-dot.done{background:var(--accent);box-shadow:0 0 12px rgba(113,247,200,.55)}
+  .controls{display:flex;gap:8px;margin-top:12px}
+  button{padding:9px 13px;border:1px solid var(--line);border-radius:9px;background:rgba(10,18,38,.82);color:var(--text);font:600 11px "IBM Plex Mono",monospace;cursor:pointer;transition:.2s}
+  button:hover{border-color:rgba(113,247,200,.5);transform:translateY(-1px)}
+  button.primary{border-color:var(--accent);background:var(--accent);color:#06130f}
+  button.ghost{background:rgba(10,18,32,.42)}
+  #panel{position:fixed;z-index:6;right:28px;top:96px;width:min(390px,calc(100% - 56px));max-height:calc(100vh - 150px);overflow:auto;border:1px solid var(--line);border-radius:18px;background:linear-gradient(145deg,rgba(9,16,34,.92),rgba(4,8,20,.78));backdrop-filter:blur(18px);padding:22px;box-shadow:0 24px 80px rgba(0,0,0,.38);transition:opacity .25s,transform .25s}
+  #panel::before{content:"";position:absolute;top:0;left:22px;width:74px;height:2px;background:var(--gold);box-shadow:0 0 18px var(--gold)}
+  #panel.solved::before{background:var(--accent);box-shadow:0 0 18px var(--accent)}
+  #panel[hidden]{display:none;opacity:0;pointer-events:none;transform:translateX(24px)}
+  h2{font-size:20px;line-height:1.2;margin:7px 0 10px}
+  #panel p{color:#b8c4dd}
+  pre{font:.9rem "IBM Plex Mono",Consolas,monospace;background:rgba(0,0,0,.38);border:1px solid var(--line);border-radius:10px;padding:12px;overflow-x:auto;margin:12px 0;user-select:all;white-space:pre-wrap;word-break:break-all;color:var(--accent)}
+  a{color:var(--gold)}
+  form{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+  input{flex:1 1 11rem;min-width:0;padding:11px 12px;border:1px solid var(--line);border-radius:9px;background:rgba(2,6,15,.72);color:var(--text);font:600 13px "IBM Plex Mono",Consolas,monospace}
+  input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(113,247,200,.08)}
+  :focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  .msg{min-height:1.4rem;margin:9px 0 0;font-size:12px}.msg.bad{color:var(--bad)}.msg.ok{color:var(--accent)}
+  code.flag{display:block;margin-top:10px;padding:12px;border:1px solid rgba(113,247,200,.22);border-radius:10px;font:600 13px "IBM Plex Mono",Consolas,monospace;color:var(--accent);background:rgba(113,247,200,.04);word-break:break-all}
+  #hint-cursor{position:fixed;z-index:4;left:50%;bottom:46px;transform:translateX(-50%);color:rgba(216,226,255,.55);font:600 9px "IBM Plex Mono",monospace;text-transform:uppercase;letter-spacing:.16em;pointer-events:none}
+  #intro{position:fixed;z-index:20;inset:0;display:grid;place-items:center;background:radial-gradient(circle at 50% 42%,rgba(8,20,38,.18),rgba(2,4,12,.9));backdrop-filter:blur(7px);transition:opacity .8s ease,visibility .8s}
+  #intro.hidden{opacity:0;visibility:hidden}
+  .intro-card{text-align:center;width:min(520px,calc(100% - 40px));padding:46px 38px;border:1px solid rgba(157,180,255,.18);border-radius:24px;background:linear-gradient(145deg,rgba(10,18,38,.76),rgba(4,8,20,.58));box-shadow:0 30px 100px rgba(0,0,0,.48)}
+  .intro-sigil{width:72px;height:72px;margin:0 auto 22px;position:relative;border:1px solid rgba(113,247,200,.5);transform:rotate(45deg);box-shadow:0 0 40px rgba(113,247,200,.12)}
+  .intro-sigil::before,.intro-sigil::after{content:"";position:absolute;border:1px solid var(--accent);border-radius:50%;inset:16px;box-shadow:0 0 18px rgba(113,247,200,.5)}
+  .intro-sigil::after{inset:28px;background:var(--accent);border:0}
+  .intro-card .eyebrow{margin-bottom:10px}
+  .intro-card h1{margin:0;font-size:clamp(30px,6vw,52px);line-height:1;letter-spacing:-.04em}
+  .intro-card p{max-width:390px;margin:16px auto 22px;color:#aebada}
+  #enter{min-width:180px;padding:13px 18px;border-radius:999px;background:var(--accent);color:#06130f;font-size:12px;box-shadow:0 10px 35px rgba(113,247,200,.18)}
+  .intro-worlds{display:flex;justify-content:center;gap:7px;margin-top:18px}
+  .intro-worlds span{height:4px;width:36px;border-radius:99px;background:rgba(113,247,200,.18)}
+  .intro-worlds span:first-child{background:var(--accent);box-shadow:0 0 14px var(--accent)}
+  @media (max-width:700px){.topbar{top:12px;left:16px;right:16px}.world-chip{display:none}#mission{left:16px;bottom:16px;width:calc(100% - 32px)}#panel{left:16px;right:16px;top:auto;bottom:112px;width:auto;max-height:48vh;padding:18px}#hint-cursor{display:none}.brand-copy strong{font-size:11px}}
+</style>
+</head>
+<body>
+<canvas id="scene" aria-hidden="true"></canvas>
+<section id="intro" aria-label="Introduction">
+  <div class="intro-card">
+    <div class="intro-sigil" aria-hidden="true"></div>
+    <div class="eyebrow">Protocole Nuit Blanche</div>
+    <h1>CYBER ESCAPE</h1>
+    <p>Traversez trois zones numériques, déchiffrez les traces du pirate et restaurez l'accès à <strong>THE ELITES MUSEUM</strong>.</p>
+    <button id="enter" type="button">Entrer dans le réseau</button>
+    <div class="intro-worlds" aria-hidden="true"><span></span><span></span><span></span></div>
+  </div>
+</section>
+<div id="hud">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark"></div>
+      <div class="brand-copy">Nuit Blanche <strong>Cyber Escape</strong></div>
+    </div>
+    <div class="world-chip"><i></i><span id="world-name">Connexion au réseau</span></div>
+  </header>
+  <div id="hint-cursor">Déplacez la souris pour explorer</div>
+  <section id="mission">
+    <div class="eyebrow">Mission THE ELITES MUSEUM</div>
+    <p id="progress">Chargement…</p>
+    <div class="world-map" aria-label="Progression">
+      <span class="world-dot active"></span><span class="world-dot"></span><span class="world-dot"></span><span class="world-dot"></span>
+    </div>
+    <div class="controls">
+      <button id="toggle" class="ghost" type="button">Masquer</button>
+      <button id="reset" type="button">Recommencer</button>
+    </div>
+  </section>
+</div>
+<aside id="panel" aria-live="polite"></aside>
+
+<script src="/cyber-escape/static/three.min.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+const el = (tag, text, cls) => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
+const SITE = "THE ELITES MUSEUM";
+const COL = { open: 0xf5b942, solved: 0x5ec4a8, locked: 0xf0776a };
+let S = { solved: 0, doors: [], flag: null }, prevSolved = 0;
+let scene, camera, renderer, portals = [], orbit, pirate, scr = {}, pal, look, desired, glow, rings = [], logLines = [], lastLog = 0, mx = 0, my = 0, ready = false;
+let fly, jelly = [], bubbles, fish, fishP = [], rain, fire, spark, sparkV = [], nets = [];
+const rnd = Math.random, PZ = [-25, -85, -145], STOP = [-8, -68, -128, -188], WORLD = ['Forêt de circuits', 'Océan de données', 'Ville néon', 'Cœur du réseau'];
+
+function glowTex() {
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.35, 'rgba(255,255,255,.35)'); r.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = r; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c);
+}
+function swirlTex() {
+  const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
+  const r = g.createRadialGradient(128, 128, 10, 128, 128, 128); r.addColorStop(0, 'rgba(255,255,255,.1)'); r.addColorStop(1, 'rgba(255,255,255,.9)');
+  g.fillStyle = r; g.fillRect(0, 0, 256, 256); g.strokeStyle = 'rgba(0,0,0,.55)'; g.lineWidth = 6;
+  for (let k = 0; k < 4; k++) { g.beginPath(); for (let a = 0; a < 14; a += 0.2) { const rr = 8 + a * 8.5, ang = a + k * Math.PI / 2; g.lineTo(128 + Math.cos(ang) * rr, 128 + Math.sin(ang) * rr); } g.stroke(); }
+  return new THREE.CanvasTexture(c);
+}
+function winTex() {
+  const c = document.createElement('canvas'); c.width = 64; c.height = 64; const g = c.getContext('2d');
+  g.fillStyle = '#000'; g.fillRect(0, 0, 64, 64);
+  for (let x = 2; x < 64; x += 6) { g.fillStyle = 'rgba(255,255,255,' + (0.35 + rnd() * 0.65) + ')'; for (let y = 0; y < 64; y += 8) if (rnd() < 0.8) g.fillRect(x, y, 3, 5); }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
+}
+function labelSprite(text, x, y, z, k) {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 64; const g = c.getContext('2d');
+  g.fillStyle = '#e6ecf5'; g.font = '600 34px "IBM Plex Mono", monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 128, 34);
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true })); s.scale.set(4 * k, k, 1); s.position.set(x, y, z); return s;
+}
+const glowSprite = (color, size) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow, color, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); s.scale.set(size, size, 1); return s; };
+function pts(n, size, color, fill) {
+  const a = new Float32Array(n * 3); for (let i = 0; i < n; i++) fill(a, i * 3, i);
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(a, 3));
+  const p = new THREE.Points(geo, new THREE.PointsMaterial({ size, map: glow, color, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+  p.frustumCulled = false; scene.add(p); return { p, a };
+}
+const upd = o => { o.p.geometry.attributes.position.needsUpdate = true; };
+function mkHolo(w, h, cw, ch, x, y, z, ry) {
+  const c = document.createElement('canvas'); c.width = cw; c.height = ch; const tex = new THREE.CanvasTexture(c);
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex, transparent: true, side: THREE.DoubleSide, depthWrite: false }));
+  mesh.position.set(x, y, z); mesh.rotation.y = ry; scene.add(mesh); return { mesh, g: c.getContext('2d'), tex, cw, ch, y };
+}
+function drawH(sc, lines, color, big) {
+  const g = sc.g, lh = Math.round(sc.ch / (big ? 9 : 11));
+  g.clearRect(0, 0, sc.cw, sc.ch); g.fillStyle = 'rgba(2,16,24,.6)'; g.fillRect(0, 0, sc.cw, sc.ch);
+  g.strokeStyle = color; g.lineWidth = 4; g.strokeRect(4, 4, sc.cw - 8, sc.ch - 8);
+  g.fillStyle = color; g.font = '600 ' + Math.round(lh * 0.8) + 'px "IBM Plex Mono", monospace'; g.textBaseline = 'top';
+  lines.forEach((l, i) => g.fillText(l, 24, 22 + i * lh)); sc.tex.needsUpdate = true;
+}
+function updateScreens() {
+  if (!ready) return;
+  const p = S.doors[0] && S.doors[0].payload, chunks = p ? p.match(/.{1,24}/g) : ['chargement...'];
+  drawH(scr.p1, ['> MESSAGE INTERCEPTE', ''].concat(chunks, ['', '# base64 puis cesar ?']), '#7dffb3');
+  drawH(scr.p2, ['> PORTAIL 2', '', "Panneau d'administration", 'ACCES REFUSE', '', 'Le pirate a laisse une', 'trace dans la page', 'piratee...'], '#9fe6ff');
+  drawH(scr.fin, S.flag ? ['> MESSAGE', '', 'Tu as traverse les 3 mondes.', SITE + ' est sauve.', '', 'FLAG : ' + S.flag] : ['> ??????????', '', 'Le dernier portail', 'est encore scelle...'], '#ffd27a', true);
+}
+
+function initScene() {
+  renderer = new THREE.WebGLRenderer({ canvas: $('#scene'), antialias: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  pal = [0x04140f, 0x03102a, 0x14041f, 0x050514].map(c => new THREE.Color(c));
+  scene = new THREE.Scene(); scene.background = pal[0].clone(); scene.fog = new THREE.Fog(0x04140f, 12, 75);
+  camera = new THREE.PerspectiveCamera(60, 1, 0.1, 400); camera.position.set(0, 5, 12); scene.add(camera);
+  look = new THREE.Vector3(); desired = new THREE.Vector3(); glow = glowTex();
+  scene.add(new THREE.AmbientLight(0x8090c0, 0.8)); const sun = new THREE.DirectionalLight(0xaabbff, 0.5); sun.position.set(10, 30, 10); scene.add(sun);
+  const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = (x, y, z) => new THREE.Vector3(x, y, z);
+  const plane = (w, h, y, z, mat) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat); m.rotation.x = -Math.PI / 2; m.position.set(0, y, z); scene.add(m); return m; };
+
+  // world 1 : forest of circuits
+  plane(160, 120, 0, -20, new THREE.MeshStandardMaterial({ color: 0x061a14, roughness: 1 }));
+  const seg = []; for (let i = 0; i < 170; i++) { const x = Math.round(rnd() * 60 - 30), z = 15 - rnd() * 60, l = 2 + rnd() * 6, h = rnd() < 0.5; seg.push(x, 0.04, z, x + (h ? l : 0), 0.04, z + (h ? 0 : l)); }
+  const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(seg, 3));
+  scene.add(new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: 0x2bffa0 })));
+  const trees = new THREE.InstancedMesh(new THREE.BoxGeometry(0.3, 1, 0.3), new THREE.MeshBasicMaterial({ color: 0x2bffa0 }), 70), tips = [];
+  for (let i = 0; i < 70; i++) { const h = 4 + rnd() * 12, x = (rnd() < 0.5 ? -1 : 1) * (6 + rnd() * 30), z = 15 - rnd() * 60; M.compose(V(x, h / 2, z), Q, V(1, h, 1)); trees.setMatrixAt(i, M); tips.push(x, h, z); }
+  scene.add(trees); const tp = pts(70, 1.4, 0x8dffcf, (a, i, k) => { a[i] = tips[k * 3]; a[i + 1] = tips[k * 3 + 1]; a[i + 2] = tips[k * 3 + 2]; });
+  fire = pts(150, 0.3, 0xb8ffd8, (a, i) => { a[i] = (rnd() - 0.5) * 70; a[i + 1] = 0.5 + rnd() * 10; a[i + 2] = 15 - rnd() * 60; });
+
+  // world 2 : ocean of data
+  plane(160, 120, -6, -80, new THREE.MeshStandardMaterial({ color: 0x06203a, roughness: 1 }));
+  const kelp = new THREE.InstancedMesh(new THREE.BoxGeometry(0.3, 1, 0.3), new THREE.MeshBasicMaterial({ color: 0x1fb89a }), 60);
+  for (let i = 0; i < 60; i++) { const h = 4 + rnd() * 10, x = (rnd() < 0.5 ? -1 : 1) * (4 + rnd() * 32); M.compose(V(x, -6 + h / 2, -45 - rnd() * 60), Q, V(1, h, 1)); kelp.setMatrixAt(i, M); }
+  scene.add(kelp);
+  for (let i = 0; i < 6; i++) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 6, 40, 16, 1, true), new THREE.MeshBasicMaterial({ color: 0x7fd0ff, transparent: true, opacity: 0.06, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false })); c.position.set((rnd() - 0.5) * 50, 14, -50 - rnd() * 55); scene.add(c); }
+  for (let i = 0; i < 9; i++) {
+    const col = i % 2 ? 0xff7ad9 : 0x6fe6ff, g = new THREE.Group();
+    g.add(new THREE.Mesh(new THREE.SphereGeometry(1.3, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false })));
+    const ts = []; for (let k = 0; k < 10; k++) { const a = k * Math.PI / 5; ts.push(Math.cos(a) * 0.9, 0, Math.sin(a) * 0.9, Math.cos(a) * 0.9, -2.5, Math.sin(a) * 0.9); }
+    const tg = new THREE.BufferGeometry(); tg.setAttribute('position', new THREE.Float32BufferAttribute(ts, 3));
+    g.add(new THREE.LineSegments(tg, new THREE.LineBasicMaterial({ color: col, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending })));
+    const y = 2 + rnd() * 14; g.position.set((rnd() < 0.5 ? -1 : 1) * (5 + rnd() * 25), y, -55 - rnd() * 45); scene.add(g); jelly.push({ g, y, ph: rnd() * 6 });
+  }
+  bubbles = pts(200, 0.3, 0xbfe6ff, (a, i) => { a[i] = (rnd() - 0.5) * 70; a[i + 1] = -6 + rnd() * 26; a[i + 2] = -45 - rnd() * 60; });
+  for (let s = 0; s < 4; s++) for (let k = 0; k < 35; k++) fishP.push({ cx: (rnd() - 0.5) * 40, cy: 2 + s * 3, cz: -60 - s * 10 - rnd() * 10, r: 6 + rnd() * 8, sp: 0.6 + s * 0.15, ph: rnd() * 6 });
+  fish = pts(fishP.length, 0.35, 0xffe08a, () => {});
+
+  // world 3 : neon city in the rain
+  plane(160, 120, 0, -140, new THREE.MeshStandardMaterial({ color: 0x0a0818, metalness: 0.9, roughness: 0.25 }));
+  [[0xff3ad0, 1], [0x2ee6ff, -1]].forEach(([c, side]) => {
+    const im = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: 0x0c0a1c, emissive: c, emissiveMap: winTex(), emissiveIntensity: 0.9 }), 45);
+    for (let i = 0; i < 45; i++) { const h = 8 + rnd() * 32; M.compose(V(side * (9 + rnd() * 24), h / 2, -105 - rnd() * 60), Q, V(4 + rnd() * 4, h, 4 + rnd() * 4)); im.setMatrixAt(i, M); }
+    scene.add(im);
+  });
+  rain = pts(500, 0.18, 0x9fd0ff, (a, i) => { a[i] = (rnd() - 0.5) * 60; a[i + 1] = rnd() * 40; a[i + 2] = -105 - rnd() * 60; });
+  const nm = new THREE.PointLight(0xff3ad0, 2, 40); nm.position.set(-6, 6, -135); const nc = new THREE.PointLight(0x2ee6ff, 2, 40); nc.position.set(6, 6, -125); scene.add(nm, nc);
+
+  // world 4 : the heart of the network
+  pts(1200, 2, 0xffffff, (a, i) => { const t = rnd() * 6.283, u = Math.acos(2 * rnd() - 1), r = 70 + rnd() * 70; a[i] = r * Math.sin(u) * Math.cos(t); a[i + 1] = r * Math.cos(u); a[i + 2] = -215 + r * Math.sin(u) * Math.sin(t); });
+  const core = new THREE.Mesh(new THREE.IcosahedronGeometry(7, 2), new THREE.MeshBasicMaterial({ color: 0x7dffd3, wireframe: true, transparent: true, opacity: 0.35 })); core.position.set(0, 6, -218); scene.add(core); nets.push(core);
+  [[1, 0, 0], [0, 1, 0], [0.7, 0, 0.7]].forEach(([x, y, z], i) => { const r = new THREE.Mesh(new THREE.TorusGeometry(10 + i * 2, 0.05, 8, 90), new THREE.MeshBasicMaterial({ color: 0xffd27a })); r.position.copy(core.position); r.userData.ax = [x, y, z]; scene.add(r); nets.push(r); });
+  spark = pts(300, 0.5, 0xffd27a, (a, i, k) => { a[i] = 0; a[i + 1] = -999; a[i + 2] = -205; sparkV.push(0); });
+  scr.fin = mkHolo(14, 7, 1120, 560, 0, 6, -205, 0);
+
+  // the three portals
+  const swirl = swirlTex();
+  PZ.forEach((z, i) => {
+    const g = new THREE.Group(); g.position.set(0, 5, z); scene.add(g);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(4, 0.25, 12, 64), new THREE.MeshBasicMaterial({ color: COL.locked }));
+    const ring2 = new THREE.Mesh(new THREE.TorusGeometry(3.3, 0.06, 8, 64), new THREE.MeshBasicMaterial({ color: COL.locked }));
+    const mem = new THREE.Mesh(new THREE.CircleGeometry(3.8, 48), new THREE.MeshBasicMaterial({ map: swirl, color: COL.locked, transparent: true, opacity: 0.65, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false }));
+    mem.userData.idx = i; const sp = glowSprite(COL.locked, 18);
+    g.add(ring, ring2, mem, sp, labelSprite('Portail ' + (i + 1), 0, 6.2, 0, 1.4));
+    const l = new THREE.PointLight(COL.locked, 2.2, 40); l.position.set(0, 5, z + 4); scene.add(l);
+    portals.push({ g, ring, ring2, mem, sp, l, open: 0 });
+  });
+  orbit = pts(180, 0.35, 0xffffff, () => {});
+  scr.p1 = mkHolo(7, 4.4, 560, 352, -8.5, 5, PZ[0] + 9, 0.45); scr.p2 = mkHolo(7, 4.4, 560, 352, -8.5, 5, PZ[1] + 9, 0.45); scr.p3 = mkHolo(7, 4.4, 560, 352, -8.5, 5, PZ[2] + 9, 0.45);
+
+  // the pirate who guards each portal
+  const pg = new THREE.Group(); scene.add(pg);
+  const wire = new THREE.Mesh(new THREE.OctahedronGeometry(1.4), new THREE.MeshBasicMaterial({ color: COL.locked, wireframe: true }));
+  const pc = new THREE.Mesh(new THREE.SphereGeometry(0.5, 16, 12), new THREE.MeshBasicMaterial({ color: COL.locked }));
+  const ps = glowSprite(COL.locked, 8); pg.add(wire, pc, ps, labelSprite('Pirate', 0, 2.6, 0, 1.2)); pg.position.set(4.5, 7.5, PZ[0] + 3); pirate = { g: pg, wire, core: pc, sprite: ps };
+
+  const resize = () => { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); };
+  addEventListener('resize', resize); resize();
+  addEventListener('pointermove', e => { mx = (e.clientX / innerWidth - 0.5) * 2; my = -(e.clientY / innerHeight - 0.5) * 2; });
+  const ray = new THREE.Raycaster();
+  $('#scene').addEventListener('click', e => {
+    ray.setFromCamera({ x: (e.clientX / innerWidth) * 2 - 1, y: -(e.clientY / innerHeight) * 2 + 1 }, camera);
+    const hit = ray.intersectObjects(portals.map(o => o.mem))[0];
+    if (hit && hit.object.userData.idx === S.solved) { $('#panel').hidden = false; $('#toggle').textContent = "Masquer l'énigme"; }
+  });
+  ready = true; updateScreens(); paint(); requestAnimationFrame(frame);
+}
+
+function frame(t) {
+  requestAnimationFrame(frame);
+  const room = Math.min(S.solved, 3), sec = t / 1000;
+  // portals open, swirl and shed orbiting particles
+  const oa = orbit.a;
+  portals.forEach((p, i) => {
+    p.open += ((i < S.solved ? 1 : 0) - p.open) * 0.04;
+    p.mem.material.opacity = 0.65 * (1 - p.open); p.mem.scale.setScalar(1 + p.open * 0.4); p.mem.rotation.z += 0.02 + p.open * 0.05;
+    const s = 16 + Math.sin(t / 400 + i) * 2; p.sp.scale.set(s, s, 1); p.ring2.rotation.z = -sec;
+    for (let k = 0; k < 60; k++) { const a = k / 60 * 6.283 + sec * (1 + p.open * 2), r = 4.3 + Math.sin(k + sec * 2) * 0.35, o = (i * 60 + k) * 3; oa[o] = Math.cos(a) * r; oa[o + 1] = 5 + Math.sin(a) * r; oa[o + 2] = PZ[i] + Math.sin(k * 3 + sec) * 0.4; }
+  });
+  upd(orbit);
+  // world animations
+  const fa = fire.a; for (let i = 0; i < fa.length; i += 3) { fa[i] += (rnd() - 0.5) * 0.06; fa[i + 1] += (rnd() - 0.45) * 0.05; if (fa[i + 1] > 11 || fa[i + 1] < 0.3) fa[i + 1] = 0.5 + rnd() * 10; } upd(fire);
+  jelly.forEach(j => { j.g.position.y = j.y + Math.sin(sec * 0.8 + j.ph) * 1.2; j.g.scale.y = 1 + Math.sin(sec * 2 + j.ph) * 0.15; });
+  const ba = bubbles.a; for (let i = 1; i < ba.length; i += 3) { ba[i] += 0.05; if (ba[i] > 20) ba[i] = -6; } upd(bubbles);
+  const fi = fish.a; fishP.forEach((f, i) => { const a = sec * f.sp + f.ph; fi[i * 3] = f.cx + Math.cos(a) * f.r; fi[i * 3 + 1] = f.cy + Math.sin(a * 1.7) * 1.5; fi[i * 3 + 2] = f.cz + Math.sin(a) * f.r; }); upd(fish);
+  const ra = rain.a; for (let i = 1; i < ra.length; i += 3) { ra[i] -= 0.6; if (ra[i] < 0) ra[i] = 40; } upd(rain);
+  nets.forEach((n, i) => { if (i === 0) { n.rotation.y = sec * 0.2; n.rotation.x = sec * 0.1; } else { const ax = n.userData.ax; n.rotation.set(sec * 0.3 * ax[0] + 1, sec * 0.3 * ax[1], sec * 0.3 * ax[2]); } });
+  const sa = spark.a; for (let k = 0; k < 300; k++) { const i = k * 3;
+    if (S.solved < 3) { sa[i + 1] = -999; continue; }
+    if (sa[i + 1] < 0) { sa[i] = (rnd() - 0.5) * 12; sa[i + 1] = 0.2; sa[i + 2] = -205; sparkV[k] = 0.15 + rnd() * 0.3; }
+    sa[i + 1] += sparkV[k]; sparkV[k] -= 0.004; } upd(spark);
+  if (t - lastLog > 800) {
+    lastLog = t; logLines.push('Failed password for root from 10.' + (rnd() * 255 | 0) + '.' + (rnd() * 255 | 0) + '.' + (rnd() * 255 | 0));
+    if (logLines.length > 9) logLines.shift(); drawH(scr.p3, ['> auth.log'].concat(logLines), '#ffb27d');
+  }
+  [scr.p1, scr.p2, scr.p3].forEach((h, i) => { h.mesh.position.y = h.y + Math.sin(sec + i) * 0.2; });
+  rings = rings.filter(r => { const age = (t - r.born) / 1400; if (age > 1) { scene.remove(r.m); return false; } r.m.scale.setScalar(1 + age * 6); r.m.material.opacity = 1 - age; return true; });
+  // the pirate guards the current portal, then flees into the next world
+  const tg = room < 3 ? V3(4.5, 7.5, PZ[room] + 3) : V3(0, 12, -205);
+  pirate.g.position.lerp(tg, 0.03); pirate.g.position.x += (rnd() - 0.5) * 0.1; pirate.wire.rotation.y = t / 500; pirate.wire.rotation.x = t / 800;
+  const ps = S.solved >= 3 ? 0.3 : 1; pirate.g.scale.x += (ps - pirate.g.scale.x) * 0.04; pirate.g.scale.y = pirate.g.scale.z = pirate.g.scale.x;
+  // world colour blends as you travel
+  const f = Math.max(0, Math.min(3, (-camera.position.z + 8) / 60)), i0 = Math.floor(f), i1 = Math.min(3, i0 + 1);
+  scene.background.copy(pal[i0]).lerp(pal[i1], f - i0); scene.fog.color.copy(scene.background);
+  // the camera flies through each portal once it has opened
+  let z = STOP[room]; if (room > 0 && portals[room - 1].open < 0.9) z = Math.max(z, PZ[room - 1] + 3);
+  camera.position.z += (z - camera.position.z) * 0.03; camera.position.x += (mx * 3 - camera.position.x) * 0.05; camera.position.y += (5 + my * 1.5 + Math.sin(sec * 0.9) * 0.2 - camera.position.y) * 0.05;
+  look.set(mx * 2, 5 + my, room < 3 ? PZ[room] : -205); camera.lookAt(look);
+  renderer.render(scene, camera);
+}
+const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+
+function paint() {
+  if (!ready) return;
+  portals.forEach((p, i) => { const c = COL[i < S.solved ? 'solved' : i === S.solved ? 'open' : 'locked']; [p.ring, p.ring2].forEach(o => o.material.color.setHex(c)); p.mem.material.color.setHex(c); p.sp.material.color.setHex(c); p.l.color.setHex(c); });
+  const jc = S.solved >= 3 ? COL.solved : COL.locked; [pirate.wire, pirate.core, pirate.sprite].forEach(o => o.material.color.setHex(jc));
+  updateScreens();
+  if (S.solved === prevSolved + 1) {
+    const m = new THREE.Mesh(new THREE.RingGeometry(0.9, 1, 48), new THREE.MeshBasicMaterial({ color: COL.solved, transparent: true, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false }));
+    m.position.set(0, 5, PZ[prevSolved]); scene.add(m); rings.push({ m, born: performance.now() });
+  }
+  prevSolved = S.solved;
+}
+
+function renderPanel() {
+  const p = $('#panel'); p.replaceChildren();
+  $('#progress').textContent = S.solved + ' sur 3 portails ouverts · ' + WORLD[S.solved];
+  $('#world-name').textContent = S.flag ? 'Réseau restauré' : WORLD[S.solved];
+  document.querySelectorAll('.world-dot').forEach((dot, i) => {
+    dot.className = 'world-dot' + (i < S.solved ? ' done' : i === S.solved ? ' active' : '');
+  });
+  if (S.flag) {
+    p.className = 'solved';
+    p.append(el('h2', 'Système repris'), el('p', "Le pirate est démasqué et l'accès est rétabli. Votre flag :"), el('code', S.flag, 'flag'));
+    p.hidden = false;
+    $('#toggle').textContent = 'Masquer';
+    return;
+  }
+  const d = S.doors[S.solved]; p.className = '';
+  p.append(el('h2', d.title), el('p', d.brief));
+  if (d.payload) p.append(el('pre', d.payload));
+  d.links.forEach(l => { const a = el('a', l.label); a.href = l.href; a.target = '_blank'; a.rel = 'noopener'; const q = el('p'); q.append(a); p.append(q); });
+  p.append(buildForm(S.solved + 1));
+  p.hidden = true;
+  $('#toggle').textContent = 'Afficher';
+}
+
+function buildForm(door) {
+  const wrap = el('div'), form = el('form');
+  const input = el('input'); input.placeholder = 'Votre réponse'; input.maxLength = 64; input.required = true; input.autocomplete = 'off'; input.setAttribute('aria-label', 'Réponse');
+  const ok = el('button', 'Valider'); ok.type = 'submit';
+  const hint = el('button', 'Indice', 'ghost'); hint.type = 'button';
+  const msg = el('p', '', 'msg'); msg.setAttribute('role', 'status');
+  form.append(input, ok, hint); wrap.append(form, msg);
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    ok.disabled = true;
+    ok.textContent = 'Vérification…';
+    msg.className = 'msg';
+    msg.textContent = 'Analyse de la réponse...';
+    try {
+      const response = await fetch('/api/answer', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ door, answer: input.value })
+      });
+      const j = await response.json();
+      if (j.correct) {
+        msg.className = 'msg ok';
+        msg.textContent = 'Réponse acceptée. Portail déverrouillé.';
+        await load();
+        return;
+      }
+      msg.className = 'msg bad';
+      msg.textContent = j.error || "Mauvaise réponse. Relisez l'énoncé et réessayez.";
+    } catch (_) {
+      msg.className = 'msg bad';
+      msg.textContent = "Impossible de joindre le serveur. Réessayez.";
+    } finally {
+      ok.disabled = false;
+      ok.textContent = 'Valider';
+    }
+  });
+  hint.addEventListener('click', async () => {
+    const j = await (await fetch('/api/hint/' + door)).json();
+    msg.className = 'msg'; msg.textContent = j.hint || j.error;
+  });
+  return wrap;
+}
+
+let first = true;
+async function load() { S = await (await fetch('/api/state')).json(); if (first) { prevSolved = S.solved; first = false; } paint(); renderPanel(); }
+$('#enter').addEventListener('click', () => {
+  $('#intro').classList.add('hidden');
+  document.body.classList.add('entered');
+});
+$('#toggle').addEventListener('click', () => {
+  const p = $('#panel'); p.hidden = !p.hidden; $('#toggle').textContent = p.hidden ? "Afficher l'énigme" : "Masquer l'énigme";
+});
+$('#reset').addEventListener('click', async () => {
+  await fetch('/api/reset', { method: 'POST' });
+  $('#panel').hidden = true; $('#toggle').textContent = "Afficher l'énigme";
+  load();
+});
+try { initScene(); } catch (e) { console.warn('3D indisponible', e); $('#hud').append(el('p', '3D indisponible : ' + e.message + '. Le jeu reste jouable.', 'lead')); }
+load();
+</script>
+</body>
+</html>
