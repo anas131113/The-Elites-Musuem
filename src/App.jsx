@@ -1,6 +1,6 @@
 import { useState, Suspense, useEffect, useCallback, useLayoutEffect, lazy } from 'react';
 import { Canvas, useThree, useFrame, useLoader } from '@react-three/fiber';
-import { Preload, useTexture, Text, PerformanceMonitor } from '@react-three/drei';
+import { useTexture, Text, PerformanceMonitor } from '@react-three/drei';
 import * as THREE from 'three';
 // Night mode must patch the shaders before any material compiles (see file)
 import { NIGHT_ENABLED, scopeNightModeTo } from './components/canvas/nightMode';
@@ -220,7 +220,7 @@ function AppContent() {
                   onSceneReady={handleSceneReady}
                   performanceTier={tier}
                 />
-                <Preload all />
+
               </Suspense>
 
               {/* Neon bloom: HIGH tier only (off on low-end / after a downgrade) */}

@@ -1,6 +1,4 @@
 import { useMemo, memo } from 'react';
-import { Text } from '@react-three/drei';
-import * as THREE from 'three';
 
 import CorridorWalls from './CorridorWalls';
 import DoorSection from './DoorSection';
@@ -8,9 +6,8 @@ import DataDetectiveSign from '../../DataDetective/DataDetectiveSign';
 import DataDetectiveGlue from './DataDetectiveGlue';
 import SegmentDoors from './SegmentDoors';
 // Avatar (original owner's drawn character) is no longer shown: see docs/CREDITS.md
-import HeroText from './HeroText';
-import Doodles from './Doodles';
-import CorridorDecorations from './CorridorDecorations';
+import { Wayfinding } from '../future/Architecture';
+import { CorridorShowcases } from '../future/Exhibits';
 
 /**
  * CorridorSegment Component
@@ -118,28 +115,9 @@ const CorridorSegment = ({
                 zClip={zClip}
             />
 
-            {/* === WELCOME AREA (Start of segment) - MOVED CLOSER === */}
-            <group position={[0, 0, zOffset - 2]}>
-                {/* Hero title "THE ELITES MUSEUM" - centered */}
-                <HeroText position={[0, -0.1, -0.5]} />
-
-                {/* Avatar removed (original owner's character); HeroText is now fully visible */}
-
-
-                {/* Doodles around avatar */}
-                <Doodles />
-
-                {/* Segment number (debug - can remove later) */}
-                <Text
-                    position={[1.7, 1.4, 0.3]}
-                    fontSize={0.12}
-                    color="#ccc"
-                    anchorX="center"
-                >
-                    #{segmentIndex}
-                </Text>
-            </group>
-
+            {zOffset - 5 <= zClip && (
+                <Wayfinding at={[0,1.30,zOffset-5]} label="THE ELITES MUSEUM" subtitle="2046  /  GALERIES" size={.21}/>
+            )}
             {/* === DOOR SECTIONS (wall + door + label as one unit) === */}
             {/* Hidden during entrance animation for segment -1 */}
             {!hideSegmentDoors && doors.map((door) => (
@@ -170,14 +148,7 @@ const CorridorSegment = ({
             {/* === LIGHTING === */}
             {/* pointLight removed for optimization as it didn't affect visuals significantly */}
 
-            <CorridorDecorations
-                segmentLength={SEGMENT_LENGTH}
-                zOffset={zOffset}
-                corridorWidth={WALL_X_OUTER * 2}
-                corridorHeight={3.5}
-                zClip={zClip}
-                setCameraOverride={setCameraOverride}
-            />
+            <CorridorShowcases start={zOffset} clip={zClip}/>
 
             {/* === SEGMENT END DOORS (hidden during entrance) === */}
             {!hideSegmentDoors && (

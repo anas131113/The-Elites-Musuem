@@ -33,6 +33,7 @@ function serveStaticStartPage() {
 
 // https://vite.dev/config/
 export default defineConfig({
+  cacheDir: 'node_modules/.vite-museum-redesign',
   plugins: [serveStaticStartPage(), react(), viteCompression(), generateSeoHtml()],
   // apps/docagent (the DocAgent team's app, mounted in DefiOverlay) uses the
   // museum's single copy of these (two Reacts / Threes would break hooks and the 3D)

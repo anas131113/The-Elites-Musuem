@@ -1,14 +1,13 @@
-import { useState, useCallback, useEffect, useRef } from 'react';
-import { useFrame, useThree } from '@react-three/fiber';
+import { Suspense, useCallback } from 'react';
 
 import InfiniteCorridorManager from './corridor/InfiniteCorridorManager';
 import EntranceDoors from './entrance/EntranceDoors';
 import EmptyCorridor from './entrance/EmptyCorridor';
 import RoomWarmup from './corridor/RoomWarmup';
 import useInfiniteCamera from '../../hooks/useInfiniteCamera';
-import SignSystem from './entrance/SignSystem';
+
 import { useScene } from '../../context/SceneContext';
-import { Suspense } from 'react';
+
 import CyberRoom from '../../escape/CyberRoom';
 import { useEscape } from '../../escape/escapeStore';
 import { useDefiOverlay } from '../../lib/defiOverlay';
@@ -28,11 +27,10 @@ const ENTRANCE_DOORS_Z = 22;
  * 2. Click doors -> they open + camera flies through
  * 3. Behind doors: infinite corridor with the hero title
  */
-const Experience = ({ isLoaded, onSceneReady, performanceTier }) => {
+const Experience = ({ onSceneReady }) => {
     // Use SceneContext for room state
-    const { hasEntered, markEntered, enterRoom, isTeleporting, isInRoom, pendingDoorClick } = useScene();
+    const { hasEntered, markEntered, enterRoom, isTeleporting, isInRoom } = useScene();
 
-    const { camera } = useThree();
     // A défi app open over the museum: the corridor ignores scroll / keys / mouse
     const defiOverlayOpen = Boolean(useDefiOverlay());
 
@@ -64,32 +62,15 @@ const Experience = ({ isLoaded, onSceneReady, performanceTier }) => {
         // console.log('Entering:', doorId);
     }, [enterRoom]);
 
-    // Optimization: Low tier has simpler lighting
-    const isLowTier = performanceTier === 'LOW';
     const inCyberRoom = useEscape((s) => s.inRoom);
 
     return (
         <>
-            {/* === ROOM WARM-UP (pre-renders all rooms off-screen during preloader) === */}
-            {/* RoomWarmup mounts all 4 rooms 500 units below, compiles shaders via gl.compile(), 
-                then self-destructs and signals onSceneReady. This ensures both corridor segments
-                AND room shaders are pre-compiled before the user starts interacting. */}
-            <RoomWarmup onWarmupComplete={onSceneReady} isLowTier={isLowTier} />
-
-            {/* === GLOBAL LIGHTING === */}
-            {/* <ambientLight intensity={isLowTier ? 2.5 : 2.2} /> */}
-            {/* <directionalLight
-                position={[5, 10, 5]}
-                intensity={0.8}
-                color="#acacac"
-                castShadow={!isLowTier}
-                shadow-mapSize={[1024, 1024]}
-            /> */}
-            {/* <directionalLight position={[-5, 8, -10]} intensity={0.4} color="#ffffff" /> */}
+            <RoomWarmup onWarmupComplete={onSceneReady} />
 
             {/* === EMPTY CORRIDOR (provides context during entrance) === */}
             {!hasEntered && (
-                <EmptyCorridor camera={camera} />
+                <EmptyCorridor />
             )}
 
             {/* === ENTRANCE DOORS (visible until entered) === */}
@@ -100,10 +81,7 @@ const Experience = ({ isLoaded, onSceneReady, performanceTier }) => {
                 />
             )}
 
-            {/* Separate SignSystem to avoid fragment nesting issues if any */}
-            {!hasEntered && (
-                <SignSystem position={[0, 0, ENTRANCE_DOORS_Z]} />
-            )}
+
 
             {/* === INFINITE CORRIDOR (segment -1 SegmentDoors hidden during entrance) === */}
             {/* Hidden (not unmounted) while the visitor is in the Cyber room */}

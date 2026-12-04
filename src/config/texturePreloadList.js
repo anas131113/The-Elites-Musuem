@@ -17,14 +17,10 @@ export const ENTRANCE_TEXTURES = [
     '/textures/doors/door_back_left_sketch.webp',
     '/textures/doors/pien.webp',
     // Environment
-    '/textures/entrance/wall_bricks_2.webp',
-    '/textures/entrance/stone-path.webp',
-    '/textures/entrance/floor_paper.webp',
     '/textures/entrance/belka.webp',
     '/textures/entrance/sign_blank.webp',
     // Characters/Objects
     '/textures/entrance/window_sketch.webp',
-    '/textures/entrance/tree_sketch.webp',
     '/textures/entrance/pot_with_duck.webp',
     '/textures/entrance/bug_sketch.webp',
     '/textures/entrance/speech_bubble.webp',
@@ -61,25 +57,6 @@ export const CORRIDOR_TEXTURES = [
     '/textures/corridor/doors/drzwikontakt_painted.webp',
     // Signs
     '/textures/corridor/pustatabliczka.webp',
-    // Decorations
-    '/textures/corridor/decorations/paper_ball.webp',
-    '/textures/corridor/decorations/paper_airplane.webp',
-    '/textures/corridor/decorations/pencil.webp',
-    '/textures/corridor/decorations/coffee_cup.webp',
-    // CorridorDecorations - frames, furniture, lamps
-    '/textures/corridor/ramkanazdjecieduza.webp',
-    '/textures/corridor/ramkanazdjecieduza_painted.webp',
-    '/textures/corridor/ramkanazdjeciemala.webp',
-    '/textures/corridor/drzewkowdoniczce.webp',
-    '/textures/corridor/kratkawentylacyjna.webp',
-    '/textures/corridor/kwiatekwdoniczce.webp',
-    '/textures/corridor/kratanalampy.webp',
-    '/textures/corridor/bokilampy.webp',
-    '/textures/corridor/gorastolika.webp',
-    '/textures/corridor/szafkaprzod.webp',
-    '/textures/corridor/szafkaprzodgora.webp',
-    '/textures/corridor/rysuneknaobraz1.webp',
-    '/textures/corridor/rysuneknaobrazek3.webp',
     // DoorSection extras
     '/textures/corridor/strzalka.webp',
     '/textures/corridor/doors/door_back.webp',

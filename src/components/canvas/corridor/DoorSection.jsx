@@ -13,6 +13,8 @@ import { ROOMS } from '../../../data/rooms';
 import { inkText } from '../neon';
 import NeonFrame from '../NeonFrame';
 import { WallTrim } from './CorridorShell';
+import { Gateway, Solid } from '../future/Architecture';
+import { palette, signageFont } from '../future/materials';
 import CyberLock from '../../../escape/CyberLock';
 import { lockEvent } from '../../../escape/lockEvents';
 import { useEscape, setEscape, getEscape, unlockCyber } from '../../../escape/escapeStore';
@@ -1317,7 +1319,7 @@ const DoorSection = ({
                                 {signLines.map((line, i) => (
                                     <Text
                                         key={i}
-                                        font="/fonts/CabinSketch-Bold.ttf"
+                                        font={signageFont}
                                         fontSize={signFontSize}
                                         {...inkText(roomColor)}
                                         anchorX="center"
@@ -1355,6 +1357,7 @@ const DoorSection = ({
                         />
                     )}
 
+                    <Gateway width={doorWidth} height={doorHeight} depth={.075} />
                     {/* === DOOR INTERIOR CORRIDOR + ROOM === */}
                     {/* Always render, but pass showRoom prop for lazy loading giant room */}
                     <RoomInterior
@@ -1384,8 +1387,8 @@ const DoorSection = ({
                         {isCyber && (
                             <CyberLock
                                 unlocked={cyberUnlocked}
-                                lockPosition={[doorMeshX, -0.25, 0.03]}
-                                plaquePosition={[doorMeshX, 0.45, 0.03]}
+                                lockPosition={[doorMeshX, -0.25, 0.11]}
+                                plaquePosition={[doorMeshX, 0.45, 0.11]}
                             />
                         )}
                         {/* Clickable hitbox (invisible) for pointer events */}
@@ -1431,6 +1434,11 @@ const DoorSection = ({
                             />
                         </mesh>
 
+                        <group position={[doorMeshX,-.2,.056]}>
+                            <Solid at={[0,0,0]} size={[doorWidth-.06,doorHeight-.06,.075]} color={palette.slate} bevel />
+                            <Solid at={[0,.53,.046]} size={[doorWidth*.73,.39,.025]} color={palette.navy} bevel />
+                            <Solid at={[0,.52,.062]} size={[doorWidth*.66,.035,.015]} color={palette.cyan} />
+                        </group>
                         {/* Door Back Texture */}
                         <mesh
                             position={[doorMeshX, -0.2, -0.01]}

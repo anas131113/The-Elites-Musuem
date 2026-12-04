@@ -1,0 +1,32 @@
+.museum-entry-loading.preloader {
+    position: fixed;
+    inset: 0;
+    z-index: 5000;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 12px;
+    background: #101c35;
+    color: #e8edf5;
+    font: 600 13px system-ui, sans-serif;
+    letter-spacing: .24em;
+    transition: opacity 280ms ease;
+}
+.museum-entry-loading strong {
+    color: #00c8ff;
+    font-size: clamp(2rem, 8vw, 4rem);
+    line-height: 1;
+    letter-spacing: .1em;
+}
+.museum-entry-loading[data-ready='true'] { opacity: 0; pointer-events: none; }
+.museum-entry-loading__line {
+    width: 82px;
+    height: 2px;
+    margin-top: 12px;
+    background: #855cff;
+    animation: museum-loading-pulse 1.3s ease-in-out infinite alternate;
+}
+@keyframes museum-loading-pulse { to { opacity: .25; } }
+@media (prefers-reduced-motion: reduce) {
+    .museum-entry-loading, .museum-entry-loading__line { animation: none; transition: none; }
+}
