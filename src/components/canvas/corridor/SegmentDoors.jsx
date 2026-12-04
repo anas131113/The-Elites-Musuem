@@ -3,6 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { useTexture, PositionalAudio } from '@react-three/drei';
 import { GuideWelcome, GuideMap, GuideVisit } from './WallGuide';
 import { WallTrim } from './CorridorShell';
+import { GrandPortal } from '../future/GrandGallery';
 import { NIGHT_ENABLED } from '../nightMode';
 import * as THREE from 'three';
 import gsap from 'gsap';
@@ -51,9 +52,7 @@ const SegmentDoors = ({
     const handleRightTexture = useTexture('/textures/corridor/doors/handle_right_sketch.webp');
     const doorBackTexture = useTexture('/textures/corridor/doors/door_back.webp');
     const edgeTexture = useTexture('/textures/corridor/doors/pien.webp');
-    const wallTexture = useTexture('/textures/corridor/wall_texture.webp');
 
-    wallTexture.wrapS = wallTexture.wrapT = THREE.RepeatWrapping;
 
     // Baseboard texture (1582x94 px)
     const baseboardTexSrc = useTexture('/textures/corridor/texturadoprogow.webp');
@@ -155,10 +154,11 @@ const SegmentDoors = ({
 
     return (
         <group position={[position[0], 0, position[2]]}>
+            <GrandPortal width={doorOpeningWidth} height={doorHeight} center={doorCenterY} depth={.19} twin />
             {/* === LEFT WALL PANEL === */}
             <mesh position={[-(doorOpeningWidth / 2 + sideWallWidth / 2), wallCenterY, 0]}>
                 <boxGeometry args={[sideWallWidth, corridorHeight, wallThickness]} />
-                <meshBasicMaterial color="#e0e0e0" map={wallTexture} roughness={0.95} />
+                <meshBasicMaterial color="#9a7551" defines={{ NO_NIGHT_2046: '' }} />
             </mesh>
             {/* Museum guide, left wall: PLAN DU MUSÉE */}
             <GuideMap position={[-(doorOpeningWidth / 2 + sideWallWidth) + 0.3, wallCenterY + 0.8, 0.075]} />
@@ -166,7 +166,7 @@ const SegmentDoors = ({
             {/* === RIGHT WALL PANEL === */}
             <mesh position={[(doorOpeningWidth / 2 + sideWallWidth / 2), wallCenterY, 0]}>
                 <boxGeometry args={[sideWallWidth, corridorHeight, wallThickness]} />
-                <meshBasicMaterial color="#e0e0e0" map={wallTexture} roughness={0.95} />
+                <meshBasicMaterial color="#9a7551" defines={{ NO_NIGHT_2046: '' }} />
             </mesh>
             {/* Museum guide, right wall: COMMENT VISITER */}
             <GuideVisit position={[doorOpeningWidth / 2 + 0.3, wallCenterY + 0.8, 0.075]} />
@@ -174,7 +174,7 @@ const SegmentDoors = ({
             {/* === TOP WALL PANEL === */}
             <mesh position={[0, topWallCenterY, 0]}>
                 <boxGeometry args={[doorOpeningWidth, topWallHeight, wallThickness]} />
-                <meshBasicMaterial color="#e0e0e0" map={wallTexture} roughness={0.95} />
+                <meshBasicMaterial color="#9a7551" defines={{ NO_NIGHT_2046: '' }} />
             </mesh>
             {/* Museum guide, above the door: welcome */}
             <GuideWelcome position={[0, topWallCenterY, 0.075]} />

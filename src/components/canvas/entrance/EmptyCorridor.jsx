@@ -1,13 +1,10 @@
-import { CorridorDeck, Solid } from '../future/Architecture';
-import { palette } from '../future/materials';
+import { GalleryWall, GrandDeck } from '../future/GrandGallery';
 
 export default function EmptyCorridor() {
     return <group>
-        <CorridorDeck start={48} end={22} width={10.8}/>
-        {[-1,1].map((side)=><group key={side}>
-            <Solid at={[side*5.44,0,35]} size={[.15,3.5,26]} />
-            <Solid at={[side*5.35,-1.26,35]} size={[.20,.62,26]} color={palette.slate}/>
-            <Solid at={[side*5.30,1.21,35]} size={[.12,.035,26]} color={palette.cyan}/>
+        <GrandDeck start={48} end={22} width={10.8}/>
+        {[-1,1].map(side=><group key={side} position={[side*5.42,0,35]} rotation={[0,-side*Math.PI/2,0]}>
+            <GalleryWall width={26} zone={0}/>
         </group>)}
     </group>;
 }

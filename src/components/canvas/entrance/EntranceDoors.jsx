@@ -2,7 +2,8 @@ import { useRef, useState, useEffect } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { Text, useTexture } from '@react-three/drei';
 import { BRAND_TEXT } from '../neon';
-import { Gateway, Solid, Wayfinding } from '../future/Architecture';
+import { Solid, Wayfinding } from '../future/Architecture';
+import { EntranceNiches, GrandPortal } from '../future/GrandGallery';
 import { palette, signageFont } from '../future/materials';
 import { HumanityTimeline } from '../future/Exhibits';
 import * as THREE from 'three';
@@ -532,27 +533,28 @@ const EntranceDoors = ({
     return (
         <group ref={groupRef} position={[position[0], 0, position[2]]}>
 
-            <Gateway width={doorOpeningWidth} height={doorHeight} center={doorCenterY} depth={.19} twin/>
+            <EntranceNiches />
+            <GrandPortal width={doorOpeningWidth} height={doorHeight} center={doorCenterY} depth={.19} accent="#ffd29d" twin/>
             <Wayfinding at={[0,1.42,.32]} label="THE ELITES MUSEUM" subtitle="2046  /  ACCUEIL" size={.28}/>
-            <HumanityTimeline position={[-2.48,floorY,.88]} />
-            <Solid at={[2.85,floorY+.15,1.37]} size={[1.6,.30,1.18]} color={palette.navy} bevel/>
+            <HumanityTimeline position={[-2.67,floorY,1.06]} />
+            <Solid at={[2.85,floorY+.15,1.37]} size={[1.6,.30,1.18]} color="#6e4936" bevel/>
             <Wayfinding at={[2.85,floorY+1.34,1.5]} label="BIENVENUE" subtitle="CLIQUEZ SUR LES PORTES" size={.19}/>
             {/* LEFT WALL PANEL */}
             <mesh position={[-(doorOpeningWidth / 2 + sideWallWidth / 2), wallCenterY, 0]}>
                 <boxGeometry args={[sideWallWidth, corridorHeight, wallThickness]} />
-                <meshBasicMaterial color={palette.titanium} defines={{ NO_NIGHT_2046: '' }} />
+                <meshBasicMaterial color="#7d5344" defines={{ NO_NIGHT_2046: '' }} />
             </mesh>
 
             {/* RIGHT WALL PANEL */}
             <mesh position={[(doorOpeningWidth / 2 + sideWallWidth / 2), wallCenterY, 0]}>
                 <boxGeometry args={[sideWallWidth, corridorHeight, wallThickness]} />
-                <meshBasicMaterial color={palette.titanium} defines={{ NO_NIGHT_2046: '' }} />
+                <meshBasicMaterial color="#7d5344" defines={{ NO_NIGHT_2046: '' }} />
             </mesh>
 
             {/* TOP WALL PANEL */}
             <mesh position={[0, topWallCenterY, 0]}>
                 <boxGeometry args={[doorOpeningWidth, topWallHeight, wallThickness]} />
-                <meshBasicMaterial color={palette.titanium} defines={{ NO_NIGHT_2046: '' }} />
+                <meshBasicMaterial color="#7d5344" defines={{ NO_NIGHT_2046: '' }} />
             </mesh>
 
             {/* LEFT DOOR */}
@@ -568,7 +570,7 @@ const EntranceDoors = ({
                     <meshBasicMaterial color="#344c69" roughness={0.9} defines={{ NO_NIGHT_2046: '' }} />
                 </mesh>
 
-                <Solid at={[doorWidth / 2,0,.107]} size={[doorWidth-.06,doorHeight-.06,.055]} color={palette.slate} bevel/>
+                <Solid at={[doorWidth / 2,0,.107]} size={[doorWidth-.06,doorHeight-.06,.055]} color="#554139" bevel/>
                 <Solid at={[doorWidth / 2,.32,.141]} size={[doorWidth*.68,.30,.035]} color={palette.navy} bevel/>
                 <Solid at={[doorWidth / 2,.32,.164]} size={[doorWidth*.57,.042,.016]} color={palette.cyan}/>
                 {/* Painted layer (behind sketch) - left door */}
@@ -672,7 +674,7 @@ const EntranceDoors = ({
                     <meshBasicMaterial color="#344c69" roughness={0.9} defines={{ NO_NIGHT_2046: '' }} />
                 </mesh>
 
-                <Solid at={[-doorWidth / 2,0,.107]} size={[doorWidth-.06,doorHeight-.06,.055]} color={palette.slate} bevel/>
+                <Solid at={[-doorWidth / 2,0,.107]} size={[doorWidth-.06,doorHeight-.06,.055]} color="#554139" bevel/>
                 <Solid at={[-doorWidth / 2,.32,.141]} size={[doorWidth*.68,.30,.035]} color={palette.navy} bevel/>
                 <Solid at={[-doorWidth / 2,.32,.164]} size={[doorWidth*.57,.042,.016]} color={palette.cyan}/>
                 {/* Painted layer (behind sketch) - revealed when sketch fades out on hover */}

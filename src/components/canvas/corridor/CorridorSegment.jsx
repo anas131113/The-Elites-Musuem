@@ -6,7 +6,7 @@ import DataDetectiveSign from '../../DataDetective/DataDetectiveSign';
 import DataDetectiveGlue from './DataDetectiveGlue';
 import SegmentDoors from './SegmentDoors';
 // Avatar (original owner's drawn character) is no longer shown: see docs/CREDITS.md
-import { Wayfinding } from '../future/Architecture';
+import { GalleryPlaque } from '../future/GrandGallery';
 import { CorridorShowcases } from '../future/Exhibits';
 
 /**
@@ -116,7 +116,7 @@ const CorridorSegment = ({
             />
 
             {zOffset - 5 <= zClip && (
-                <Wayfinding at={[0,1.30,zOffset-5]} label="THE ELITES MUSEUM" subtitle="2046  /  GALERIES" size={.21}/>
+                <GalleryPlaque at={[0,2.43,zOffset-5]} z={zOffset} />
             )}
             {/* === DOOR SECTIONS (wall + door + label as one unit) === */}
             {/* Hidden during entrance animation for segment -1 */}
