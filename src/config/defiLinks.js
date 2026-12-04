@@ -8,7 +8,7 @@ export const DEFI_LINKS = {
   docagent:  { room: "ATELIER DU CONSERVATEUR", url: "", overlay: true }, // studio door → the team's app (apps/docagent) over the museum, see DefiOverlay.jsx
   detective: { room: "LA FRISE DU TEMPS",       url: "", kiosk: true }, // about door → Data Detective (their kiosk's entry, src/lib/dataDetectiveBridge.js)
   escape:    { room: "SALLE CYBER",             url: "" }, // contact door
-  logs:      { room: "ADMIN · LOGS",            url: "" }, // no door, menu only
+  logs:      { room: "MUSEUM WATCH 2046",       url: "", overlay: true }, // opens from the Défis menu
 };
 
 /** Internal door / room id (unchanged from the original project) → défi id. */

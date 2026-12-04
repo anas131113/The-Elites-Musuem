@@ -1,3 +1,4 @@
+import { setWatchRoom } from '../museumWatch/monitor';
 import { createContext, useContext, useState, useCallback, useMemo, useRef } from 'react';
 import { getInitialRoomFromUrl } from '../hooks/useDocumentMeta';
 
@@ -31,6 +32,7 @@ export const SceneProvider = ({ children }) => {
     // Inspecting state removed to avoid global re-renders
 
     const enterRoom = useCallback((roomId) => {
+        setWatchRoom(roomId);
         setCurrentRoom(roomId);
         setExitRequested(false); // Clear any pending exit request
         setOverlayContent(null); // Clear overlay on room change
@@ -44,6 +46,7 @@ export const SceneProvider = ({ children }) => {
     }, []);
 
     const exitRoom = useCallback(() => {
+        setWatchRoom();
         setCurrentRoom(null);
         setExitRequested(false);
         setOverlayContent(null);

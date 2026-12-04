@@ -1,0 +1,134 @@
+.watch-room {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  background: #0b1724;
+  color: #e9f4ff;
+  font: 15px system-ui;
+}
+.watch-room button,
+.watch-room a,
+.watch-room select {
+  font: inherit;
+  color: #e9f4ff;
+  background: #152b40;
+  border: 1px solid #608aa2;
+  border-radius: 5px;
+  padding: 0.48rem 0.67rem;
+  text-decoration: none;
+  cursor: pointer;
+}
+.watch-room :focus-visible {
+  outline: 3px solid #8befef;
+  outline-offset: 3px;
+}
+.watch-hud,
+.watch-controls,
+.watch-tablet,
+.watch-unavailable {
+  position: absolute;
+  background: #102337eb;
+  padding: 13px;
+  border: 1px solid #597c92;
+  border-radius: 8px;
+}
+ .watch-hud {
+  z-index: 10;
+  top: 14px;
+  left: 14px;
+  right: 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.watch-hud div,
+.watch-controls nav {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.watch-controls {
+  z-index: 10;
+  bottom: 12px;
+  left: 12px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+  max-width: calc(100% - 24px);
+}
+.watch-tablet {
+  z-index: 11;
+  top: 20%;
+  right: 4%;
+  width: min(400px, 92vw);
+  padding: 22px;
+  box-shadow: 0 10px 60px #0008;
+}
+.watch-unavailable {
+  top: 25%;
+  left: 10%;
+}
+.watch-door-label,
+.watch-wall {
+  display: block;
+  white-space: nowrap;
+  color: #e7f5ff;
+  background: #10314a;
+  padding: 9px;
+  font-family: system-ui;
+}
+.watch-wall {
+  width: 340px;
+  min-height: 92px;
+  font-size: 13px;
+}
+.watch-wall b {
+  color: #8ee6fa;
+}
+.watch-wall hr {
+  border: 0;
+  border-top: 1px solid #53798d;
+}
+.watch-wall span {
+  display: block;
+  color: #bbdbe9;
+}
+.watch-chart {
+  height: 43px;
+  display: flex;
+  align-items: end;
+  gap: 5px;
+}
+.watch-chart i {
+  width: 10px;
+  background: #72d3ec;
+}
+.watch-screen-button {
+  white-space: nowrap;
+  font-size: 11px !important;
+}
+.watch-status.critical {
+  color: #ff9a9c;
+}
+.watch-status.degraded {
+  color: #ffd098;
+}
+.watch-status.healthy {
+  color: #8bf0be;
+}
+.watch-status.unknown {
+  color: #c9d3dc;
+}
+@media (max-width: 600px) {
+  .watch-hud {
+    align-items: start;
+  }
+  .watch-hud strong {
+    max-width: 110px;
+  }
+  .watch-controls {
+    font-size: 12px;
+  }
+}
