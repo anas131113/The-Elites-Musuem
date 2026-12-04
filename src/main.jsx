@@ -36,12 +36,12 @@ const isLogsAdmin = /^\/admin\/logs\/?$/.test(window.location.pathname);
 // restored from the back/forward cache mid-animation, so reload it cleanly.
 window.addEventListener('pageshow', (e) => { if (e.persisted) window.location.reload(); });
 
-if (/^\/museum-watch(?:\/door-demo)?\/?$/.test(window.location.pathname)) {
+if (/^\/museum-watch\/?$/.test(window.location.pathname)) {
   setWatchRoom('logs');
   createRoot(document.getElementById('root')).render(
     <WatchBoundary collector={watch} component="museum-watch-room">
       <Suspense fallback={<p>Loading Museum Watch…</p>}>
-        <WatchRoom doorDemo={window.location.pathname.includes('door-demo')} onExit={() => window.location.assign('/')} />
+        <WatchRoom onExit={() => window.location.assign('/')} />
       </Suspense>
     </WatchBoundary>,
   );
