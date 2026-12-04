@@ -25,9 +25,9 @@ Doors read `src/config/defiLinks.js`. **To plug in a défi, paste its URL there.
 |---|---|---|
 | `gallery` | Salle des Inventions | `chameleon` |
 | `studio` | Atelier du Conservateur | `docagent` |
-| `about` | La Frise du Temps | `detective` |
+| `about` | Museum Watch | `logs` |
 | `contact` | Salle Cyber | `escape` |
-| — (`/admin/logs`, ★ menu) | Admin · Logs | `logs` |
+| — (corridor kiosk, ★ menu, map) | Data Detective | `detective` |
 
 Flow (`src/components/canvas/corridor/DoorSection.jsx`, `src/lib/defiNavigation.js`):
 
@@ -35,10 +35,11 @@ Flow (`src/components/canvas/corridor/DoorSection.jsx`, `src/lib/defiNavigation.
 2. URL set → the camera steps into the doorway, then `window.location.assign(url)` (same tab).
 3. The **Salle Cyber** (`contact` door) is built into the museum: a 3D room in `src/escape/` (docs/escape), reached behind a black fade (`cyberFlow.js`). The **Atelier du Conservateur** (`studio` door) opens the DocAgent team's app (`apps/docagent/`, docs/docagent) in a full-screen overlay over the museum (`DefiOverlay.jsx`, `overlay: true` in `defiLinks.js`); the museum's Canvas pauses (`frameloop="never"`) and « Quitter la salle » brings the visitor back in front of the door, no reload.
    **Caméléon** (`gallery` door, SALLE DES INVENTIONS): the team's room (`src/chameleon/`, docs/chameleon) in the same overlay (`ChameleonRoom.jsx`, its own Canvas, so night mode / bloom don't touch it); the corridor's scroll / keys / parallax are off while it's open (`Experience.jsx`), and « ⬅ Retour au couloir » closes it (their Esc is kept for pointer lock / cards).
-   **Data Detective** (`about` door, LA FRISE DU TEMPS): their kiosk in the corridor (`src/components/DataDetective/`, `DATA_DETECTIVE.md`) flies the camera to it and teleports into their Observatory (built far from the corridor, x+400); the door / map / ★ menu trigger the same entry (`kiosk: true`, `src/lib/dataDetectiveBridge.js`). Their materials skip night mode (`DataDetectiveGlue.jsx`); in the Observatory our bloom is off and the original tone mapping / fog are used (`DataDetectiveRenderMode.jsx`).
+   **Museum Watch** (`about` door, sign MUSEUM WATCH): the Logs team's 3D control room (`src/museumWatch/`, docs/MUSEUM_WATCH.md) in the same overlay (its own Canvas; « Return to hallway » closes it).
+   **Data Detective** (no door): their kiosk in the corridor (`src/components/DataDetective/`, `DATA_DETECTIVE.md`) flies the camera to it and teleports into their Observatory (built far from the corridor, x+400); the map / ★ menu trigger the same entry (`kiosk: true`, `src/lib/dataDetectiveBridge.js`). Their materials skip night mode (`DataDetectiveGlue.jsx`); in the Observatory our bloom is off and the original tone mapping / fog are used (`DataDetectiveRenderMode.jsx`).
 4. URL empty → `goToDefi()` fires a `defi-notice` event, `DefiNotice.jsx` shows "🚧 Salle en préparation, revenez bientôt" (`role="status"`), the door closes and the camera returns to the corridor.
 
-The same `goToDefi(id)` is used by the map (`NavigationUI.jsx`), deep links (`/gallery`, `/studio`… open that défi once the visitor has entered) and the ★ menu (plain links; "bientôt" when empty). `/admin/logs` is handled in `src/main.jsx` before `<App />` mounts: redirect to `logs.url`, or a standalone `ComingSoonPage`.
+The same `goToDefi(id)` is used by the map (`NavigationUI.jsx`), deep links (`/gallery`, `/studio`… open that défi once the visitor has entered) and the ★ menu (plain links; "bientôt" when empty). `/admin/logs` (Museum Watch admin) and `/museum-watch` are handled in `src/main.jsx` before `<App />` mounts.
 
 When a visitor comes back with the Back button, `main.jsx` reloads pages restored from the back/forward cache so the door scene starts clean.
 
@@ -74,13 +75,14 @@ Stored in `localStorage` (`elites_achievements`). "Gardien de la Mémoire" (Cybe
 | `POST /api/docagent` (+ `/run` alias) | `functions/api/docagent/index.js` | DocAgent NDJSON stream (docs/docagent) |
 | `GET/POST /api/votes` | `functions/api/votes.js` | 501 stub |
 | `POST /api/log` | `functions/api/log.js` | 501 stub |
+| `/api/watch/api/*` | `functions/api/watch/**` | Museum Watch on D1: ingest, public summary, stats, admin search / detail / live SSE (docs/MUSEUM_WATCH.md) |
 
-Helpers in `functions/_lib/`: `http.js`, `logger.js` (shared JSON logger), `escape.js`, `llm.js` (the only AI provider module, Groq), `privacy.js`, `docagent.js`. `npm run dev` does **not** run the functions: use `npm run dev:full` (Vite + wrangler on 8788, `/api` proxied). `functions/sanity-cdn/` is a leftover of the original project.
+Helpers in `functions/_lib/`: `http.js`, `logger.js` (shared JSON logger), `escape.js`, `llm.js` (the only AI provider module, Groq), `privacy.js`, `docagent.js`, `watch.js` (Museum Watch: sanitize, likely cause, D1). `functions/api/_middleware.js` reports API 5xx / exceptions to D1 (`WATCH_DB`). `npm run dev` does **not** run the functions: use `npm run dev:full` (Vite + wrangler on 8788, `/api` proxied). `functions/sanity-cdn/` is a leftover of the original project.
 
 ## Secrets and config
 
 - `.env` (gitignored) holds `VITE_*` values, which end up in the browser: never put a secret there.
-- Server secrets go in `.dev.vars` locally (gitignored) and in Cloudflare Pages env vars in production: `ESCAPE_SECRET`, `GROQ_API_KEY` (+ optional `GROQ_MODEL`).
+- Server secrets go in `.dev.vars` locally (gitignored) and in Cloudflare Pages env vars in production: `ESCAPE_SECRET`, `GROQ_API_KEY` (+ optional `GROQ_MODEL`), `WATCH_ADMIN_KEY` (Secret). D1 binding `WATCH_DB` (`wrangler.toml`).
 - `.env.example` lists every variable with empty values.
 
 ## Other notes
