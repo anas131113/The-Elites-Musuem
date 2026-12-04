@@ -3,7 +3,7 @@ import { Canvas, useThree, useFrame, useLoader } from '@react-three/fiber';
 import { Preload, useTexture, Text, PerformanceMonitor } from '@react-three/drei';
 import * as THREE from 'three';
 // Night mode must patch the shaders before any material compiles (see file)
-import { NIGHT_ENABLED } from './components/canvas/nightMode';
+import { NIGHT_ENABLED, scopeNightModeTo } from './components/canvas/nightMode';
 import { THEME_2046 } from './config/theme2046';
 
 import Preloader from './components/dom/Preloader';
@@ -178,6 +178,7 @@ function AppContent() {
           <div className="canvas-wrapper">
             <Canvas
               frameloop={defiOverlayOpen ? 'never' : 'always'}
+              onCreated={({ gl }) => scopeNightModeTo(gl)} // night mode: museum renderer only
               camera={{
                 position: [0, 0.2, 28],
                 fov: 60,
