@@ -63,14 +63,15 @@ npm run dev               # http://localhost:5173
   the 3 puzzles and then shown on a corridor frame.
 
 ### DocAgent
-- **Built into the museum**: the ATELIER DU CONSERVATEUR door (and map / ★ menu) opens the 3D
-  Atelier (`src/atelier/`) with the DocAgent screen on the desk. Guide: [docs/docagent/README.md](docagent/README.md).
-- The team's code is in `src/rooms/docagent/` (copied unchanged from the `DocAgent` branch: agents,
-  protocol `schemas.js`, local rules, `DocumentPanel`). Keep the protocol in sync with
-  `functions/_lib/docagent.js` if you change it. Her standalone 3D room (`DocAgentRoom.jsx`, `scene/`,
-  `shaders/`) is kept but not mounted.
-- AI: Groq, key `GROQ_API_KEY` server-side only (`.dev.vars` locally, Cloudflare env var in prod).
-  No key → "Mode local" (her rules, labelled, nothing sent). Provider code: `functions/_lib/llm.js` only.
+- The team's app ships **unchanged** in `apps/docagent/` (own Vite app), built into
+  `public/defis/docagent/` and served at `/defis/docagent/`; the ATELIER door, map and ★ menu link
+  there (`defiLinks.js`). Only 3 changes in her files (base path/output, default API, back link + Esc):
+  see [docs/docagent/README.md](docagent/README.md).
+- After changing her app: `npm run build:docagent` and commit `public/defis/docagent/`.
+- Server: `functions/api/docagent` follows her protocol (`apps/docagent/src/rooms/docagent/agents/schemas.js`)
+  and imports her rules/validation from there. AI: Groq, `GROQ_API_KEY` server-side only;
+  provider code in `functions/_lib/llm.js` only. No key → her rules (`source: "local"`).
+- Our earlier museum-style 3D Atelier is in `src/_unused/atelier/` (not rendered).
 - Test: `npm run dev:full`, then `node scripts/docagent/smoke.mjs`.
 
 ### Logs

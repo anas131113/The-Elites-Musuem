@@ -33,7 +33,7 @@ Flow (`src/components/canvas/corridor/DoorSection.jsx`, `src/lib/defiNavigation.
 
 1. Click a door → the camera aligns and the door opens (original animation).
 2. URL set → the camera steps into the doorway, then `window.location.assign(url)` (same tab).
-3. Défis built into the museum (`inMuseum: true` in `defiLinks.js`) have their own 3D room instead of a URL: **Salle Cyber** (`contact` door → `src/escape/`, docs/escape) and **Atelier du Conservateur** (`studio` door → `src/atelier/`, docs/docagent). Each is built away from the corridor and reached behind a black fade (`cyberFlow.js` / `atelierFlow.js`); the map and ★ menu open the Atelier through a `defi-open-room` event handled in `Experience.jsx`.
+3. The **Salle Cyber** (`contact` door) is built into the museum: a 3D room in `src/escape/` (docs/escape), reached behind a black fade (`cyberFlow.js`). The **Atelier du Conservateur** (`studio` door) links to the DocAgent team's app at `/defis/docagent/` (`apps/docagent/`, built into `public/`; docs/docagent); its "Retour au musée" goes to `/?from=docagent`, which opens the entrance by itself (`RETURN_FROM` in `defiNavigation.js`).
 4. URL empty → `goToDefi()` fires a `defi-notice` event, `DefiNotice.jsx` shows "🚧 Salle en préparation, revenez bientôt" (`role="status"`), the door closes and the camera returns to the corridor.
 
 The same `goToDefi(id)` is used by the map (`NavigationUI.jsx`), deep links (`/gallery`, `/studio`… open that défi once the visitor has entered) and the ★ menu (plain links; "bientôt" when empty). `/admin/logs` is handled in `src/main.jsx` before `<App />` mounts: redirect to `logs.url`, or a standalone `ComingSoonPage`.
