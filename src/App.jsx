@@ -19,6 +19,8 @@ import ScreenReaderOverlay from './components/ui/ScreenReaderOverlay';
 import { useDocumentMeta } from './hooks/useDocumentMeta';
 import posthog from 'posthog-js';
 import { loadSanityData } from './data/museumData';
+
+import DataDetective from './components/DataDetective';
 import DefiNotice from './components/ui/DefiNotice';
 import EscapeAnnouncer from './components/ui/EscapeAnnouncer';
 import EscapeFade from './components/ui/EscapeFade';
@@ -226,6 +228,7 @@ function AppContent() {
               <GlobalOverlay />
               <PaperTransition />
               <ScreenReaderOverlay />
+              <DataDetective />
               {/* "Salle en préparation" toast for défi doors without a URL */}
               <DefiNotice />
               <EscapeAnnouncer />
