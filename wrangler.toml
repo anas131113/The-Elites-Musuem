@@ -11,5 +11,5 @@ compatibility_date = "2025-01-01"
 [[d1_databases]]
 binding = "WATCH_DB"
 database_name = "museum-watch"
-database_id = "REPLACE-WITH-THE-D1-DATABASE-ID"
+database_id = "b154799f-c0ca-49c9-a836-1a64de1a2f03"
 migrations_dir = "migrations"
