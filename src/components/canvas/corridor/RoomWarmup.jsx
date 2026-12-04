@@ -38,22 +38,32 @@ const RoomWarmup = ({ onWarmupComplete, isLowTier }) => {
             return;
         }
 
-        // A driver callback can throw outside the compileAsync promise and leave
-        // it pending. Finish loading if compilation stops making progress.
+        // Finish loading anyway if compilation stops making progress.
         deadline.current = setTimeout(() => {
             report(undefined, 'ShaderWarmupTimeout');
             finish();
         }, 3500);
         try {
-            if (gl.compileAsync) {
-                gl.compileAsync(scene, camera, scene).then(finish, (error) => {
+            // Same as three's compileAsync, but its ready-check (a timer that calls
+            // material.currentProgram.isReady()) throws uncaught when a material is
+            // replaced in between (e.g. troika text). Here such materials are skipped.
+            const pending = gl.compile(scene, camera, scene);
+            const check = () => {
+                if (finished) return;
+                try {
+                    for (const m of pending) {
+                        const program = gl.properties.get(m).currentProgram;
+                        if (!program || program.isReady()) pending.delete(m);
+                    }
+                } catch (error) {
                     report(error, 'ShaderWarmupError');
                     finish();
-                });
-            } else {
-                gl.compile(scene, camera);
-                finish();
-            }
+                    return;
+                }
+                if (pending.size) setTimeout(check, 10);
+                else finish();
+            };
+            check();
         } catch (error) {
             report(error, 'ShaderWarmupError');
             finish();
