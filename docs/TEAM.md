@@ -50,17 +50,14 @@ npm run dev               # http://localhost:5173
 ## Notes per défi
 
 ### Cyber Escape
-- **Built into the museum** (not an external link): locked SALLE CYBER door → keypad → 3D Cyber
-  room with 3 puzzles → victory. Full guide: [docs/escape/README.md](escape/README.md),
-  solutions for the jury: [docs/escape/SOLUTIONS.md](escape/SOLUTIONS.md).
-- The SALLE CYBER door ignores `DEFI_LINKS.escape.url`; the ★ menu entry still uses it.
-- Answers are checked only by `functions/api/escape/submit.js` (hashes, signed run token kept in memory: no persistence, a refresh restarts from zero; rate limit per IP).
-  Needs `ESCAPE_SECRET` (`.dev.vars` locally, Cloudflare env var in production).
-- Test the full run with `npm run dev:full` (Vite + Functions; plain `npm run dev` has no `/api`).
-- Never put an answer in `src/` or `public/`. Regenerate puzzle files with
-  `node scripts/escape/generate-puzzles.mjs`.
-- INV-2039's real content stays in `functions/_data/inv-2039.json`; it is returned only after
-  the 3 puzzles and then shown on a corridor frame.
+- Locked SALLE CYBER door → clue frame → 3D keypad (1337), all ours and unchanged. Then the team's game
+  (branch `cyber`) opens in the overlay: their page `public/cyber-escape/` in an iframe, unchanged
+  except the 4 Jinja values. Their Flask routes are ported to Functions at the same paths
+  (`functions/_lib/cyber.js`); their Python files are in `apps/cyber-escape-flask/` (reference only).
+- Guide: [docs/escape/README.md](escape/README.md) · jury: [docs/escape/SOLUTIONS.md](escape/SOLUTIONS.md).
+- Answers are hashes; order, signed run token (`ESCAPE_SECRET`) and rate limit live on the server.
+  Each opening starts from zero. Test with `npm run dev:full`.
+- The first Cyber Escape (3D room, INV-2039 reward) is archived in `src/_unused/escape/`.
 
 ### DocAgent
 - The team's app ships **unchanged** in `apps/docagent/`; its root component is mounted in a
