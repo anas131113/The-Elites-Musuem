@@ -1,5 +1,6 @@
 import { useRef, useEffect, useCallback, useLayoutEffect } from 'react';
 import gsap from 'gsap';
+import { museumCamera } from '../lib/dataDetectiveBridge';
 import { Observer } from 'gsap/all';
 
 gsap.registerPlugin(Observer);
@@ -425,6 +426,7 @@ const useInfiniteCamera = ({
     // Function to enable/disable camera override
     const setCameraOverride = useCallback((active) => {
         cameraOverride.current = active;
+        museumCamera.overridden = active; // read by DataDetectiveGlue (kiosk not clickable meanwhile)
         if (!active) {
             // When releasing override, sync our state with current camera position
             const z = camera.position.z;

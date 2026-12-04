@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import CorridorWalls from './CorridorWalls';
 import DoorSection from './DoorSection';
 import DataDetectiveSign from '../../DataDetective/DataDetectiveSign';
+import DataDetectiveGlue from './DataDetectiveGlue';
 import SegmentDoors from './SegmentDoors';
 // Avatar (original owner's drawn character) is no longer shown: see docs/CREDITS.md
 import HeroText from './HeroText';
@@ -161,7 +162,10 @@ const CorridorSegment = ({
                 />
             ))}
             {/* === SALLE DATA DETECTIVE (défi BGH) === */}
-            <DataDetectiveSign position={[0, 1.1, zOffset - 25]} setCameraOverride={setCameraOverride} />
+            {/* DataDetectiveGlue (ours): keeps their colours out of night mode, no click while our camera moves */}
+            <DataDetectiveGlue>
+                <DataDetectiveSign position={[0, 1.1, zOffset - 25]} setCameraOverride={setCameraOverride} />
+            </DataDetectiveGlue>
             
             {/* === LIGHTING === */}
             {/* pointLight removed for optimization as it didn't affect visuals significantly */}

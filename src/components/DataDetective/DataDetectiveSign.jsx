@@ -105,6 +105,14 @@ export default function DataDetectiveSign({ setCameraOverride, ...props }) {
     }, FLASH_MS);
   };
 
+  // MUSÉE : porte LA FRISE DU TEMPS / carte / menu ★ → même entrée que le clic (la borne la plus proche)
+  useEffect(() => {
+    const offer = e => e.detail.push({ dist: camera.position.distanceTo(signRef.current.getWorldPosition(new THREE.Vector3())), enter });
+    window.addEventListener('dd:offer', offer);
+    return () => window.removeEventListener('dd:offer', offer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   useEffect(() => {
     window.addEventListener('dd:exit', exit);
     return () => window.removeEventListener('dd:exit', exit);
