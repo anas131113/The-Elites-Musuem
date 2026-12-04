@@ -1,5 +1,6 @@
 import { DEFI_LINKS, ROOM_TO_DEFI } from '../config/defiLinks';
 import { openDefiOverlay } from './defiOverlay';
+import { enterDataDetective, leaveDataDetective } from './dataDetectiveBridge';
 
 export const DEFI_NOTICE_EVENT = 'defi-notice';
 
@@ -9,12 +10,18 @@ export const getDefiLink = (id) => DEFI_LINKS[id] || DEFI_LINKS[ROOM_TO_DEFI[id]
 export const hasDefiUrl = (id) => Boolean(getDefiLink(id)?.url);
 
 /**
- * Open a défi: in the museum's overlay (`overlay: true`, no page load), or in
+ * Open a défi: Data Detective's kiosk entry (`kiosk: true`), the museum's
+ * overlay (`overlay: true`, no page load), or
  * the same tab when its URL is set; otherwise show the "Salle en préparation"
  * notice. Returns true when it opens something.
  */
 export function goToDefi(id) {
     const link = getDefiLink(id);
+    if (link?.kiosk) {
+        if (enterDataDetective()) return true;
+    } else {
+        leaveDataDetective(); // from inside the Observatory (map / ★ menu): leave it first
+    }
     if (link?.overlay) {
         openDefiOverlay(DEFI_LINKS[id] ? id : ROOM_TO_DEFI[id]);
         return true;

@@ -524,6 +524,11 @@ const NavigationUI = () => {
                                     <li key={id} style={{ '--room': `var(--room-${id})` }}>
                                         {defi.url ? (
                                             <a className="defis-list-btn" href={defi.url}><span className="defis-dot" aria-hidden="true" />{defi.room}</a>
+                                        ) : defi.overlay || defi.kiosk ? (
+                                            // runs inside the museum (DocAgent overlay, Data Detective kiosk)
+                                            <button type="button" className="defis-list-btn" onClick={() => { setIsDefisMenuOpen(false); goToDefi(id); }}>
+                                                <span className="defis-dot" aria-hidden="true" />{defi.room}
+                                            </button>
                                         ) : (
                                             <button type="button" className="defis-list-btn" disabled aria-disabled="true">
                                                 <span className="defis-dot" aria-hidden="true" />{defi.room} <span className="defis-soon">bientôt</span>

@@ -19,6 +19,10 @@ import ScreenReaderOverlay from './components/ui/ScreenReaderOverlay';
 import { useDocumentMeta } from './hooks/useDocumentMeta';
 import posthog from 'posthog-js';
 import { loadSanityData } from './data/museumData';
+
+import DataDetective from './components/DataDetective';
+import DataDetectiveRenderMode from './components/canvas/DataDetectiveRenderMode';
+import { useDD } from './components/DataDetective/store.js';
 import DefiNotice from './components/ui/DefiNotice';
 import EscapeAnnouncer from './components/ui/EscapeAnnouncer';
 import EscapeFade from './components/ui/EscapeFade';
@@ -150,6 +154,8 @@ function AppContent() {
   const { settings, downgradeTier, tier } = usePerformance();
   // A défi app open over the museum (DefiOverlay): pause the museum's rendering
   const defiOverlayOpen = Boolean(useDefiOverlay());
+  // In the Data Detective Observatory: their room keeps its own look (no bloom of ours)
+  const inObservatory = useDD((s) => s.inRoom);
 
   // Force initialize audio in the background on mount
   useEffect(() => {
@@ -215,7 +221,8 @@ function AppContent() {
 
               {/* Neon bloom: HIGH tier only (off on low-end / after a downgrade) */}
               {/* Bloom: off in the 2046 palette (THEME_2046.bloom.enabled) */}
-              {tier === TIERS.HIGH && THEME_2046.bloom.enabled && <NeonPostFX />}
+              {tier === TIERS.HIGH && THEME_2046.bloom.enabled && !inObservatory && <NeonPostFX />}
+              <DataDetectiveRenderMode />
             </Canvas>
           </div>
 
@@ -226,6 +233,7 @@ function AppContent() {
               <GlobalOverlay />
               <PaperTransition />
               <ScreenReaderOverlay />
+              <DataDetective />
               {/* "Salle en préparation" toast for défi doors without a URL */}
               <DefiNotice />
               <EscapeAnnouncer />

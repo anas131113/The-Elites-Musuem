@@ -431,6 +431,8 @@ const DoorSection = ({
         // A camera move is already playing (door animation): never start a second one
         if (!isTeleport && gsap.isTweening(camera.position)) return;
         if (isAnimating || defiBusyRef.current) return;
+        // LA FRISE DU TEMPS → Data Detective: their kiosk's own entry (flight to the kiosk), no door animation
+        if (getDefiLink(doorId)?.kiosk) { goToDefi(doorId); return; }
 
         // Locked SALLE CYBER: the door doesn't open; the padlock shakes and,
         // once the camera is aligned, the keypad appears (openKeypadRef)
