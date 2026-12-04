@@ -25,7 +25,6 @@ import DataDetectiveRenderMode from './components/canvas/DataDetectiveRenderMode
 import { useDD } from './components/DataDetective/store.js';
 import DefiNotice from './components/ui/DefiNotice';
 import EscapeAnnouncer from './components/ui/EscapeAnnouncer';
-import EscapeFade from './components/ui/EscapeFade';
 import { goToDefi } from './lib/defiNavigation';
 import { useDefiOverlay } from './lib/defiOverlay';
 import DefiOverlay from './components/ui/DefiOverlay';
@@ -242,7 +241,6 @@ function AppContent() {
               {/* "Salle en préparation" toast for défi doors without a URL */}
               <DefiNotice />
               <EscapeAnnouncer />
-              <EscapeFade />
               <DefiOverlay />
             </>
           )}

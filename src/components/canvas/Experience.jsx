@@ -8,9 +8,6 @@ import RoomWarmup from './corridor/RoomWarmup';
 import useInfiniteCamera from '../../hooks/useInfiniteCamera';
 import SignSystem from './entrance/SignSystem';
 import { useScene } from '../../context/SceneContext';
-import { Suspense } from 'react';
-import CyberRoom from '../../escape/CyberRoom';
-import { useEscape } from '../../escape/escapeStore';
 import { useDefiOverlay } from '../../lib/defiOverlay';
 
 // Positioning:
@@ -66,7 +63,6 @@ const Experience = ({ isLoaded, onSceneReady, performanceTier }) => {
 
     // Optimization: Low tier has simpler lighting
     const isLowTier = performanceTier === 'LOW';
-    const inCyberRoom = useEscape((s) => s.inRoom);
 
     return (
         <>
@@ -106,8 +102,7 @@ const Experience = ({ isLoaded, onSceneReady, performanceTier }) => {
             )}
 
             {/* === INFINITE CORRIDOR (segment -1 SegmentDoors hidden during entrance) === */}
-            {/* Hidden (not unmounted) while the visitor is in the Cyber room */}
-            <group visible={!inCyberRoom}>
+            <group>
                 <InfiniteCorridorManager
                     onDoorEnter={handleDoorEnter}
                     hideDoorsForSegments={hasEntered ? [] : [-1]} // Hide segment -1's doors until entered
@@ -116,12 +111,7 @@ const Experience = ({ isLoaded, onSceneReady, performanceTier }) => {
                 />
             </group>
 
-            {/* === CYBER ESCAPE ROOM (behind the SALLE CYBER door) === */}
-            {inCyberRoom && (
-                <Suspense fallback={null}>
-                    <CyberRoom />
-                </Suspense>
-            )}
+            {/* SALLE CYBER: their Cyber Escape opens in the défi overlay (src/components/ui/CyberEscapeFrame.jsx) */}
 
             {/* TeleportRoom removed: no 3D rooms anymore (map links go to the défis) */}
         </>

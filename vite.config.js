@@ -53,6 +53,8 @@ export default defineConfig({
     ],
   },
   server: {
+    // wrangler's build output (.wrangler/tmp) must not reload the museum page
+    watch: { ignored: ['**/.wrangler/**', '**/apps/cyber-escape-flask/**'] },
     proxy: {
       // Cloudflare Pages Functions run by `npm run dev:api` (wrangler, port 8788).
       // If wrangler is not running, answer 503 so the museum still works and
