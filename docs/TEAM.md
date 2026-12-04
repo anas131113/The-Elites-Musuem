@@ -63,11 +63,11 @@ npm run dev               # http://localhost:5173
   the 3 puzzles and then shown on a corridor frame.
 
 ### DocAgent
-- The team's app ships **unchanged** in `apps/docagent/` (own Vite app), built into
-  `public/defis/docagent/` and served at `/defis/docagent/`; the ATELIER door, map and ★ menu link
-  there (`defiLinks.js`). Only 3 changes in her files (base path/output, default API, back link + Esc):
+- The team's app ships **unchanged** in `apps/docagent/`; its root component is mounted in a
+  full-screen overlay over the museum (`DefiOverlay.jsx`, lazy-loaded; `overlay: true` in
+  `defiLinks.js`), opened by the ATELIER door, map and ★ menu. Her « Quitter la salle » → back in
+  front of the door, no reload. Only 2 changes in her `App.jsx` (default API, `onExit` prop):
   see [docs/docagent/README.md](docagent/README.md).
-- After changing her app: `npm run build:docagent` and commit `public/defis/docagent/`.
 - Server: `functions/api/docagent` follows her protocol (`apps/docagent/src/rooms/docagent/agents/schemas.js`)
   and imports her rules/validation from there. AI: Groq, `GROQ_API_KEY` server-side only;
   provider code in `functions/_lib/llm.js` only. No key → her rules (`source: "local"`).

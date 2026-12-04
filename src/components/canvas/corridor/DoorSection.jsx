@@ -23,6 +23,7 @@ import { NIGHT_ENABLED } from '../nightMode';
 import { THEME_2046, ROOM_COLORS } from '../../../config/theme2046';
 import { ROOM_TO_DEFI } from '../../../config/defiLinks';
 import { getDefiLink, goToDefi } from '../../../lib/defiNavigation';
+import { DEFI_OVERLAY_CLOSED } from '../../../lib/defiOverlay';
 
 // Constants from CorridorSegment
 const WALL_X_OUTER = 3.5;
@@ -668,8 +669,8 @@ const DoorSection = ({
             duration: 0.7,
             ease: 'power2.out',
             onComplete: () => {
-                if (link?.url) {
-                    // Step into the doorway, then leave for the défi (same tab)
+                if (link?.url || link?.overlay) {
+                    // Step into the doorway, then open the défi (overlay, or same tab)
                     const dir = new THREE.Vector3();
                     camera.getWorldDirection(dir);
                     gsap.to(camera.position, {
@@ -692,8 +693,22 @@ const DoorSection = ({
         });
     };
 
+    // Défi overlay closed (« Quitter la salle »): this door closes and the
+    // visitor is instantly back where they stood, in front of it
+    const overlayClosedRef = useRef();
+    overlayClosedRef.current = () => {
+        if (!defiBusyRef.current || !getDefiLink(doorId)?.overlay) return;
+        closeDoorRef.current?.();
+        returnToCorridor(true);
+    };
+    useEffect(() => {
+        const onClosed = () => overlayClosedRef.current?.();
+        window.addEventListener(DEFI_OVERLAY_CLOSED, onClosed);
+        return () => window.removeEventListener(DEFI_OVERLAY_CLOSED, onClosed);
+    }, []);
+
     // Camera back to where the visitor stood before clicking, release control
-    const returnToCorridor = () => {
+    const returnToCorridor = (instant = false) => {
         const saved = savedCameraState.current;
         gsap.killTweensOf(camera.position); // e.g. the keypad approach still running
         const done = () => {
@@ -704,7 +719,7 @@ const DoorSection = ({
             setCameraOverride?.(false);
             defiBusyRef.current = false;
         };
-        if (prefersReducedMotion()) { done(); return; }
+        if (instant || prefersReducedMotion()) { done(); return; }
         gsap.to(camera.position, { x: saved.x, y: saved.y, z: saved.z, duration: 1.0, ease: 'power2.inOut' });
         const rot = { y: camera.rotation.y };
         gsap.to(rot, {

@@ -5,19 +5,20 @@ Version musée : le conservateur colle un texte brut sur une invention ; cinq ag
 remettent au propre, signalent les problèmes et produisent un cartel de musée exportable.
 
 **L'application est celle de l'équipe DocAgent, telle quelle** (branche `DocAgent`) :
-`apps/docagent/` (interface, salle 3D orbe/particules, styles, agents, protocole), construite dans
-`public/defis/docagent/` et servie à **`/defis/docagent/`**. La porte ATELIER DU CONSERVATEUR,
-la carte et le menu ★ y mènent ; « ⬅ Retour au musée » (ou Échap) ramène au couloir
-(`/?from=docagent` ouvre l'entrée toute seule).
+`apps/docagent/` (interface, salle 3D orbe/particules, styles, agents, protocole). Son composant
+racine (`src/App.jsx`) est monté **dans le musée**, en plein écran par-dessus le couloir
+(`src/components/ui/DefiOverlay.jsx`, chargé à la demande), sans changer de page : la porte ATELIER
+DU CONSERVATEUR, la carte et le menu ★ l'ouvrent. Pendant ce temps, la 3D du musée est en pause.
+Son bouton « ← Quitter la salle » (ou Échap) ramène instantanément devant la porte de l'Atelier.
+Elle utilise les mêmes React / Three que le musée (`resolve.dedupe` dans `vite.config.js`).
 
-Seules modifications dans ses fichiers :
-1. `vite.config.js` : `base: '/defis/docagent/'`, sortie dans `public/defis/docagent/` ;
-2. `src/App.jsx` : son `createHttpClient('/api/docagent')` par défaut (son mock avec `?mock`
-   ou `?fail=…`) ;
-3. `src/App.jsx` : lien « ⬅ Retour au musée » en haut à gauche + Échap (pas pendant la saisie).
+Seules modifications dans ses fichiers (`src/App.jsx`) :
+1. son `createHttpClient('/api/docagent')` par défaut (son mock avec `?mock` ou `?fail=…`) ;
+2. prop `onExit` : « Quitter la salle » appelle `onExit` quand le musée la fournit
+   (sinon son comportement d'origine).
 
-Serveur du musée (mode IA, confidentialité, limites) : `functions/`. Construire : `npm run build:docagent`
-(inclus dans `npm run build`) ; recommitter `public/defis/docagent/` après une modification.
+Serveur du musée (mode IA, confidentialité, limites) : `functions/`.
+Export : son bouton « Télécharger le texte corrigé » (fichier `.txt`). Son code n'a pas d'export PDF.
 
 ## Ce que ça fait
 - **Analyse** la structure et le sens (dates, personnes, lieux, informations manquantes).
@@ -89,11 +90,11 @@ Changer de fournisseur : uniquement `functions/_lib/llm.js`.
   puis redéployer.
 
 ## Tester
-1. `npm run dev:full`, puis ouvrir **http://localhost:5173/defis/docagent/** (ou, dans le musée,
-   la porte ATELIER DU CONSERVATEUR / la carte / le menu ★).
+1. `npm run dev:full`, puis **http://localhost:5173** → porte ATELIER DU CONSERVATEUR (ou la carte /
+   le menu ★).
 2. Utiliser l'application de l'équipe (son texte d'exemple, « Analyser », accepter / refuser,
    télécharger).
-3. « ⬅ Retour au musée » ou Échap → retour au couloir.
+3. « ← Quitter la salle » ou Échap → retour au couloir devant la porte, sans rechargement.
 
 En terminal (serveur lancé) : `node scripts/docagent/smoke.mjs` affiche si l'IA est active,
 la source de chaque agent (`ai` / `local`) et le rapport de confidentialité.

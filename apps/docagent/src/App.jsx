@@ -13,7 +13,7 @@
 // « Quitter la salle » unmounts the room (tests the cleanup) and offers to
 // come back.
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { Stats } from '@react-three/drei';
 import DocAgentRoom, { createHttpClient, createMockClient } from './rooms/docagent/index.jsx';
@@ -28,20 +28,9 @@ const agentClient = params.has('mock') || params.has('fail')
 document.documentElement.style.overflow = 'hidden';
 document.body.style.overflow = 'hidden';
 
-// THE ELITES MUSEUM: way back to the museum corridor
-const MUSEUM_URL = '/?from=docagent';
-
-export default function App() {
+// THE ELITES MUSEUM: `onExit` given by the museum → « Quitter la salle » goes back to the corridor
+export default function App({ onExit }) {
   const [inRoom, setInRoom] = useState(true);
-  useEffect(() => {
-    const onKey = (e) => {
-      if (e.key !== 'Escape' || e.defaultPrevented) return;
-      if (e.target.closest?.('input, textarea, select, [contenteditable="true"]')) return;
-      window.location.assign(MUSEUM_URL);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, []);
   return (
     <div style={{ position: 'fixed', inset: 0, height: '100dvh', overflow: 'hidden', background: '#03050c' }}>
       <Canvas
@@ -55,17 +44,11 @@ export default function App() {
             position={offset}
             agentClient={agentClient}
             captureKeys={!params.has('nokeys')}
-            onExit={() => setInRoom(false)}
+            onExit={onExit || (() => setInRoom(false))}
           />
         )}
         {params.has('stats') && <Stats />}
       </Canvas>
-      <a
-        href={MUSEUM_URL}
-        style={{ position: 'absolute', top: 62, left: 14, zIndex: 10, color: '#fbf3e2', font: '14px system-ui', textDecoration: 'none', opacity: 0.85 }}
-      >
-        ⬅ Retour au musée
-      </a>
       {!inRoom && (
         <button
           type="button"

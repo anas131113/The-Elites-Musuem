@@ -10,7 +10,6 @@ import SignSystem from './entrance/SignSystem';
 import { useScene } from '../../context/SceneContext';
 import { Suspense } from 'react';
 import CyberRoom from '../../escape/CyberRoom';
-import { RETURN_FROM } from '../../lib/defiNavigation';
 import { useEscape } from '../../escape/escapeStore';
 
 // Positioning:
@@ -95,7 +94,6 @@ const Experience = ({ isLoaded, onSceneReady, performanceTier }) => {
                 <EntranceDoors
                     position={[0, 0, ENTRANCE_DOORS_Z]}
                     onComplete={handleEntranceComplete}
-                    autoOpen={isLoaded && Boolean(RETURN_FROM)}
                 />
             )}
 

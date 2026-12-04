@@ -3,13 +3,10 @@ import react from '@vitejs/plugin-react'
 import viteCompression from 'vite-plugin-compression';
 import { generateSeoHtml } from './seo-plugin.js';
 
-// Static pages served from public/ (folder index → index.html), in dev and preview:
-// the light start page, and the DocAgent défi app (apps/docagent, built into public/defis/docagent).
+// Static pages served from public/ (folder index → index.html), in dev and preview.
 const STATIC_PAGES = {
   '/start': '/start/index.html',
   '/start/': '/start/index.html',
-  '/defis/docagent': '/defis/docagent/index.html',
-  '/defis/docagent/': '/defis/docagent/index.html',
 };
 
 function rewriteStartPage(req, _res, next) {
@@ -37,6 +34,11 @@ function serveStaticStartPage() {
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [serveStaticStartPage(), react(), viteCompression(), generateSeoHtml()],
+  // apps/docagent (the DocAgent team's app, mounted in DefiOverlay) uses the
+  // museum's single copy of these (two Reacts / Threes would break hooks and the 3D)
+  resolve: {
+    dedupe: ['react', 'react-dom', 'three', '@react-three/fiber', '@react-three/drei', 'gsap'],
+  },
   server: {
     proxy: {
       // Cloudflare Pages Functions run by `npm run dev:api` (wrangler, port 8788).

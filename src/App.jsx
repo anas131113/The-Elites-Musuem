@@ -23,6 +23,8 @@ import DefiNotice from './components/ui/DefiNotice';
 import EscapeAnnouncer from './components/ui/EscapeAnnouncer';
 import EscapeFade from './components/ui/EscapeFade';
 import { goToDefi } from './lib/defiNavigation';
+import { useDefiOverlay } from './lib/defiOverlay';
+import DefiOverlay from './components/ui/DefiOverlay';
 
 // PostHog analytics: OFF unless VITE_POSTHOG_KEY is set (no tracking by default).
 // TODO(consent): before enabling it in production, ask visitors for consent first
@@ -146,6 +148,8 @@ function AppContent() {
 
   // Use Performance Context
   const { settings, downgradeTier, tier } = usePerformance();
+  // A défi app open over the museum (DefiOverlay): pause the museum's rendering
+  const defiOverlayOpen = Boolean(useDefiOverlay());
 
   // Force initialize audio in the background on mount
   useEffect(() => {
@@ -167,6 +171,7 @@ function AppContent() {
           {/* Full screen 3D Canvas */}
           <div className="canvas-wrapper">
             <Canvas
+              frameloop={defiOverlayOpen ? 'never' : 'always'}
               camera={{
                 position: [0, 0.2, 28],
                 fov: 60,
@@ -225,6 +230,7 @@ function AppContent() {
               <DefiNotice />
               <EscapeAnnouncer />
               <EscapeFade />
+              <DefiOverlay />
             </>
           )}
 

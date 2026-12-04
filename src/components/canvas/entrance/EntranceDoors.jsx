@@ -24,7 +24,6 @@ const FONT_URL = 'https://fonts.gstatic.com/s/inter/v12/UcCO3FwrK3iLTeHuS_fvQtMw
 const EntranceDoors = ({
     position = [0, 0, 22],
     onComplete,
-    autoOpen = false, // back from a défi app (/?from=…): open by itself, land in the corridor
     corridorHeight = 8, // Taller wall
     corridorWidth = 15 // Wider wall
 }) => {
@@ -250,7 +249,7 @@ const EntranceDoors = ({
 
     // Handle click
     const handleClick = (e) => {
-        e?.stopPropagation?.();
+        e.stopPropagation();
         if (isOpen || isAnimating) return;
 
         // Reset cursor immediately on transition start
@@ -537,17 +536,6 @@ const EntranceDoors = ({
     // New texture is 1005x2317 (approx 1:2.3 ratio). 
     // Width 2.44 * 2.3 = ~5.6 height.
     const pathLength = 5.62;
-
-
-    // Back from a défi app: same animation as a click, started automatically once
-    const autoOpened = useRef(false);
-    useEffect(() => {
-        if (!autoOpen || autoOpened.current) return;
-        autoOpened.current = true;
-        const t = setTimeout(() => handleClick(), 400);
-        return () => clearTimeout(t);
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [autoOpen]);
 
     return (
         <group ref={groupRef} position={[position[0], 0, position[2]]}>
