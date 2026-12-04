@@ -80,15 +80,6 @@ export const THEME_2046 = {
         lineHeight: 1.45,
     },
 
-    // Atelier du Conservateur (DocAgent room = ROOM_COLORS.docagent amber)
-    atelier: {
-        maxYear: 2046,          // the museum's inventions end in 2046: later = problem
-        washOpacity: 0.05,      // amber ambient (additive)
-        stationPulse: 2.4,      // active station pulse speed (off with reduced motion)
-        screenPx: [1000, 620],  // DocAgent screen CSS size
-        screenWidth: 1.5,       // metres
-    },
-
     // Cyber Escape (Salle Cyber = ROOM_COLORS.escape coral)
     escape: {
         success: '#5EC4B6',      // unlocked / solved / victory (muted teal)

@@ -3,13 +3,20 @@ import react from '@vitejs/plugin-react'
 import viteCompression from 'vite-plugin-compression';
 import { generateSeoHtml } from './seo-plugin.js';
 
-const START_PAGE_PATHS = new Set(['/start', '/start/']);
+// Static pages served from public/ (folder index → index.html), in dev and preview:
+// the light start page, and the DocAgent défi app (apps/docagent, built into public/defis/docagent).
+const STATIC_PAGES = {
+  '/start': '/start/index.html',
+  '/start/': '/start/index.html',
+  '/defis/docagent': '/defis/docagent/index.html',
+  '/defis/docagent/': '/defis/docagent/index.html',
+};
 
 function rewriteStartPage(req, _res, next) {
   const [pathname, query = ''] = req.url.split('?');
 
-  if (START_PAGE_PATHS.has(pathname)) {
-    req.url = `/start/index.html${query ? `?${query}` : ''}`;
+  if (STATIC_PAGES[pathname]) {
+    req.url = `${STATIC_PAGES[pathname]}${query ? `?${query}` : ''}`;
   }
 
   next();

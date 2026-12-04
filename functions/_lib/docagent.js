@@ -1,6 +1,6 @@
 /**
  * DocAgent server pipeline: the teammate's five agents, in her order and in
- * her exact output shapes (src/rooms/docagent/agents/schemas.js).
+ * her exact output shapes (apps/docagent/src/rooms/docagent/agents/schemas.js).
  *
  * For each agent:
  *  1. her local rules (mockAgents.js) compute the structural base
@@ -13,10 +13,10 @@
  *     retry → her local result, flagged source:'local'.
  * Extra fields (allowed by her validator): source 'ai'|'local', model, privacy.
  */
-import { MOCK_AGENTS } from '../../src/rooms/docagent/agents/mockAgents.js';
-import { AGENTS } from '../../src/rooms/docagent/agents/agentDefs.js';
-import { validateAgentOutput } from '../../src/rooms/docagent/agents/schemas.js';
-import { applyEdits } from '../../src/rooms/docagent/agents/textEdits.js';
+import { MOCK_AGENTS } from '../../apps/docagent/src/rooms/docagent/agents/mockAgents.js';
+import { AGENTS } from '../../apps/docagent/src/rooms/docagent/agents/agentDefs.js';
+import { validateAgentOutput } from '../../apps/docagent/src/rooms/docagent/agents/schemas.js';
+import { applyEdits } from '../../apps/docagent/src/rooms/docagent/agents/textEdits.js';
 import { chatJson } from './llm.js';
 
 export const MIN_CHARS = 15;   // = her MIN_TEXT_CHARS

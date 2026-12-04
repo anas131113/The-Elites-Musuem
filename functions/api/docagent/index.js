@@ -1,5 +1,5 @@
 // POST /api/docagent  { text }  →  application/x-ndjson stream
-// The teammate's protocol (src/rooms/docagent/agents/schemas.js):
+// The teammate's protocol (apps/docagent/src/rooms/docagent/agents/schemas.js):
 //   {"type":"start","agent":"analyste","index":0}
 //   {"type":"done","agent":"analyste","index":0,"output":{…}}   … ×5 agents
 //   {"type":"result","result":{…}}      or     {"type":"error","message":"…"}
@@ -11,7 +11,7 @@ import { logError, logWarn, errorDetails } from '../../_lib/logger.js';
 import { llmConfig } from '../../_lib/llm.js';
 import { redactPersonalData } from '../../_lib/privacy.js';
 import { runPipeline, MIN_CHARS, MAX_CHARS } from '../../_lib/docagent.js';
-import { buildResult } from '../../../src/rooms/docagent/agents/agentClient.js';
+import { buildResult } from '../../../apps/docagent/src/rooms/docagent/agents/agentClient.js';
 
 const COMPONENT = 'docagent';
 const RATE = { max: 5, windowMs: 60_000 };

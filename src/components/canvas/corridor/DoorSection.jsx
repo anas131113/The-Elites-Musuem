@@ -18,8 +18,6 @@ import { lockEvent } from '../../../escape/lockEvents';
 import { useEscape, setEscape, getEscape, unlockCyber } from '../../../escape/escapeStore';
 import Keypad3D from '../../../escape/Keypad3D';
 import { enterCyberRoom } from '../../../escape/cyberFlow';
-import { enterAtelier } from '../../../atelier/atelierFlow';
-import { getAtelier } from '../../../atelier/atelierStore';
 import { prefersReducedMotion } from '../../../config/theme2046';
 import { NIGHT_ENABLED } from '../nightMode';
 import { THEME_2046, ROOM_COLORS } from '../../../config/theme2046';
@@ -150,7 +148,6 @@ const DoorSection = ({
     const signLines = ROOMS[doorId]?.signLines || [];
     // SALLE CYBER (room id 'contact') is locked until the keypad code is found
     const isCyber = doorId === 'contact';
-    const isAtelier = doorId === 'studio'; // ATELIER DU CONSERVATEUR → 3D DocAgent room
     const cyberUnlocked = useEscape((s) => s.cyberUnlocked);
     const cyberLocked = isCyber && !cyberUnlocked;
     const roomColor = isCyber && cyberUnlocked
@@ -429,7 +426,7 @@ const DoorSection = ({
         // Keypad open in front of this door: clicking the door again = way back out
         if (showKeypadRef.current) { closeKeypadRef.current?.(); return; }
         // Another door's keypad / the Cyber room is active: ignore
-        if (getEscape().keypadOpen || getEscape().inRoom || getAtelier().inRoom) return;
+        if (getEscape().keypadOpen || getEscape().inRoom) return;
         // A camera move is already playing (door animation): never start a second one
         if (!isTeleport && gsap.isTweening(camera.position)) return;
         if (isAnimating || defiBusyRef.current) return;
@@ -555,12 +552,7 @@ const DoorSection = ({
                 }
                 if (isCyber) {
                     // Unlocked SALLE CYBER: open and walk into the 3D Cyber room
-                    enterCyberDoorRef.current?.(enterCyberRoom);
-                    return;
-                }
-                if (isAtelier) {
-                    // Atelier du Conservateur: no lock, same walk-in into the DocAgent room
-                    enterCyberDoorRef.current?.(enterAtelier);
+                    enterCyberDoorRef.current?.();
                     return;
                 }
                 // Défi doors (no 3D rooms anymore): open the door, then go to the
@@ -568,7 +560,7 @@ const DoorSection = ({
                 runDefiDoorRef.current?.();
             }
         });
-    }, [camera, side, isOpen, isAnimating, setCameraOverride, isFastTeleport, cyberLocked, isCyber, isAtelier]);
+    }, [camera, side, isOpen, isAnimating, setCameraOverride, isFastTeleport, cyberLocked, isCyber]);
 
     const openDoor = useCallback((fastMode = false) => {
         if (!doorRef.current) return;
@@ -782,8 +774,7 @@ const DoorSection = ({
     }, [showKeypad]);
 
     // Open the SALLE CYBER door, step in, fade into the Cyber room (src/escape)
-    // (also used by the Atelier door: `enter` = enterCyberRoom | enterAtelier)
-    enterCyberDoorRef.current = (enter = enterCyberRoom) => {
+    enterCyberDoorRef.current = () => {
         if (!doorRef.current) return;
         defiBusyRef.current = true;
         setIsOpen(true);
@@ -798,7 +789,7 @@ const DoorSection = ({
         const goIn = () => {
             const doorWorld = new THREE.Vector3();
             groupRef.current?.getWorldPosition(doorWorld);
-            enter({
+            enterCyberRoom({
                 anchorZ: doorWorld.z,
                 onExit: () => {
                     // back in the corridor, behind the fade: close the door, restore the view

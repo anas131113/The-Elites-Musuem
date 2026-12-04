@@ -522,9 +522,7 @@ const NavigationUI = () => {
                                 const defi = DEFI_LINKS[id];
                                 return (
                                     <li key={id} style={{ '--room': `var(--room-${id})` }}>
-                                        {defi.inMuseum ? (
-                                            <button type="button" className="defis-list-btn" onClick={() => { setIsMenuOpen(false); goToDefi(id); }}><span className="defis-dot" aria-hidden="true" />{defi.room}</button>
-                                        ) : defi.url ? (
+                                        {defi.url ? (
                                             <a className="defis-list-btn" href={defi.url}><span className="defis-dot" aria-hidden="true" />{defi.room}</a>
                                         ) : (
                                             <button type="button" className="defis-list-btn" disabled aria-disabled="true">
