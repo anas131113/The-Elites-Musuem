@@ -12,7 +12,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "db:migrate:local": "wrangler d1 migrations apply museum-watch --local",
-    "db:migrate:remote": "wrangler d1 migrations apply museum-watch --remote"
+    "db:migrate:remote": "wrangler d1 migrations apply museum-watch --remote",
+    "deploy": "npm run build && wrangler pages deploy dist --project-name the-elites-museum --branch main"
   },
   "dependencies": {
     "@gsap/react": "^2.1.2",
