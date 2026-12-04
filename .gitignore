@@ -34,3 +34,8 @@ dist-ssr
 
 # Lighthouse / audit reports (may embed keys)
 localhost_*.html
+
+# Python runtime
+__pycache__/
+.venv/
+*.py[cod]
