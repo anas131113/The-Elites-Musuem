@@ -74,6 +74,16 @@ npm run dev               # http://localhost:5173
 - Our earlier museum-style 3D Atelier is in `src/_unused/atelier/` (not rendered).
 - Test: `npm run dev:full`, then `node scripts/docagent/smoke.mjs`.
 
+### Caméléon (Decathlon Chameleon Lab 2046)
+- Their room, unchanged: `src/chameleon/` (their structure: `rooms/decathlon/**`, `core/`,
+  `museum.css`, Space Grotesk font), copied from `decathlon-chameleon-lab` (import tree of
+  `DecathlonRoom.jsx` only). Their guides and licences: `docs/chameleon/`.
+- Opens from the SALLE DES INVENTIONS door (after its animation), the map and the ★ menu: full-screen
+  overlay over the museum (`DefiOverlay.jsx` → `ChameleonRoom.jsx`, lazy-loaded), museum paused.
+  Their Esc stays theirs (pointer / cards); exit = our « ⬅ Retour au couloir » (top-left): back in
+  front of the door, no reload. Their `museum.css` is global, so it is injected only while open.
+- No change in their files; no new dependency (same three / fiber / react).
+
 ### Data Detective
 - Their code, unchanged: `src/components/DataDetective/` (Observatory 3D room, kiosk, HUD, store,
   rules + 12 Vitest tests: `npm test`). Jury guide: `DATA_DETECTIVE.md` (repo root).
