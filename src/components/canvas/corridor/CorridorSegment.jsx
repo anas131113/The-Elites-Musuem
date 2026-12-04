@@ -151,9 +151,9 @@ const CorridorSegment = ({
 
             <CorridorShowcases start={zOffset} clip={zClip}/>
 
-            {/* Cyber Escape clue: right wall, before the SALLE CYBER door (door at zOffset - 60) */}
+            {/* Cyber Escape clue frame (1337): right wall, before the SALLE CYBER door (door at zOffset - 60), in front of their wall panels (x≈3.3), eye level */}
             {zOffset - 51 <= zClip && (
-                <CyberClueScreen position={[3.4, 1.55, zOffset - 51]} rotation={[0, -Math.PI / 2, 0]} />
+                <CyberClueScreen position={[3.2, 0.35, zOffset - 51]} rotation={[0, -Math.PI / 2, 0]} />
             )}
 
             {/* === SEGMENT END DOORS (hidden during entrance) === */}
