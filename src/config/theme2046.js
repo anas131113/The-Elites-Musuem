@@ -12,9 +12,9 @@
 export const ROOM_COLORS = {
     chameleon: '#5EC4B6', // Salle des Inventions — muted teal
     docagent: '#E0B25C',  // Atelier du Conservateur — soft amber
-    detective: '#9D8CF0', // La Frise du Temps — soft violet
+    detective: '#9D8CF0', // Data Detective (their kiosk) — soft violet
     escape: '#E5736A',    // Salle Cyber — muted coral red
-    logs: '#8FA3BF',      // Admin · Logs — slate blue
+    logs: '#8FA3BF',      // Museum Watch (about door) — slate blue
 };
 
 export const THEME_2046 = {

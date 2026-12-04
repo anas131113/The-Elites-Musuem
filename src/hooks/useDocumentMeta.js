@@ -17,8 +17,8 @@ const ROOM_META = {
     },
     about: {
         path: '/about',
-        title: 'La Frise du Temps — THE ELITES MUSEUM',
-        description: "Volez à travers quarante ans de découvertes, de 2006 à 2046, dans La Frise du Temps de THE ELITES MUSEUM.",
+        title: 'Museum Watch — THE ELITES MUSEUM',
+        description: "La salle de contrôle de THE ELITES MUSEUM : les erreurs du musée, en direct.",
     },
     gallery: {
         path: '/gallery',

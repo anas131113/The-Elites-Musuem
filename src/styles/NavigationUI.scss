@@ -407,6 +407,20 @@
             top: 75%;
             left: 72%;
         }
+
+        // Data Detective: no door, a link to their corridor kiosk
+        &.map-room-link {
+            pointer-events: auto;
+            cursor: pointer;
+            background: none;
+            border: 0;
+            padding: 2px 6px;
+            font-size: 0.85rem;
+        }
+        &.detective {
+            top: 52%;
+            left: 50%;
+        }
     }
 
     .pin-slot {

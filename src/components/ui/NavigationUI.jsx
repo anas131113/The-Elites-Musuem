@@ -13,7 +13,7 @@ import '../../styles/NavigationUI.scss';
 // Room data for the map - positions are percentages on the map image
 // These positions correspond to the visual elements on the map
 const ROOMS = [
-    { id: 'about', label: 'La Frise du Temps', x: 43, y: 38 },      // Paper airplane (left side)
+    { id: 'about', label: 'Museum Watch', x: 43, y: 38 },      // Paper airplane (left side)
     { id: 'gallery', label: 'Salle des Inventions', x: 43, y: 72 },  // City buildings (bottom left)
     { id: 'contact', label: 'Salle Cyber', x: 57, y: 25 },  // Pier/dock (top right)
     { id: 'studio', label: 'Atelier du Conservateur', x: 57, y: 55 },    // Monitors stack (right side)
@@ -369,7 +369,7 @@ const NavigationUI = () => {
                                 onFocus={() => setHoveredRoom('about')}
                                 onBlur={() => setHoveredRoom(null)}
                                 onClick={() => handleRoomClick('about')}
-                                aria-label="Aller à La Frise du Temps"
+                                aria-label="Aller à Museum Watch"
                             />
                             <button
                                 type="button"
@@ -403,7 +403,12 @@ const NavigationUI = () => {
                             />
 
                             {/* Permanent Map Text Labels */}
-                            <div className="map-room-label about">LA FRISE<br />DU TEMPS</div>
+                            <div className="map-room-label about">MUSEUM<br />WATCH</div>
+                            {/* Data Detective has no door: their kiosk in the corridor (same entry as a click on it) */}
+                            <button type="button" className="map-room-label map-room-link detective"
+                                onClick={() => handleRoomClick('detective')} aria-label="Aller à Data Detective (borne du couloir)">
+                                ◆ DATA DETECTIVE
+                            </button>
                             <div className="map-room-label gallery">SALLE DES<br />INVENTIONS</div>
                             <div className="map-room-label contact">SALLE<br />CYBER</div>
                             <div className="map-room-label studio">ATELIER DU<br />CONSERVATEUR</div>
