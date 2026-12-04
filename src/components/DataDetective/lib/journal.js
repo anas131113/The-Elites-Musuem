@@ -37,6 +37,7 @@ export async function addDecision(params) {
   const entry = await buildEntry({ ...params, prevHash: journal.at(-1)?.hash ?? null });
   const next = [...journal, entry];
   try { localStorage.setItem(KEY, JSON.stringify(next)); } catch { /* stockage indisponible */ }
+  window.dispatchEvent(new CustomEvent('dd:updated')); // prévient la borne 3D
   return next;
 }
 

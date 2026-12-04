@@ -4,6 +4,7 @@ import * as THREE from 'three';
 
 import CorridorWalls from './CorridorWalls';
 import DoorSection from './DoorSection';
+import DataDetectiveSign from '../../DataDetective/DataDetectiveSign';
 import SegmentDoors from './SegmentDoors';
 import Avatar from './Avatar';
 import HeroText from './HeroText';
@@ -160,7 +161,9 @@ const CorridorSegment = ({
                     segmentIndex={segmentIndex}
                 />
             ))}
-
+            {/* === SALLE DATA DETECTIVE (défi BGH) === */}
+            <DataDetectiveSign position={[0, 1.1, zOffset - 25]} setCameraOverride={setCameraOverride} />
+            
             {/* === LIGHTING === */}
             {/* pointLight removed for optimization as it didn't affect visuals significantly */}
 
