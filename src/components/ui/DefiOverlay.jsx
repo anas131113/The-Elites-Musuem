@@ -1,4 +1,5 @@
 import { Component, Suspense, lazy, useEffect, useRef } from 'react';
+import CyberEscapeFrame from './CyberEscapeFrame';
 import { useDefiOverlay, closeDefiOverlay } from '../../lib/defiOverlay';
 import { watch, setWatchRoom } from '../../museumWatch/monitor';
 const WatchRoom = lazy(() => import('../../museumWatch/WatchRoom'));
@@ -43,12 +44,18 @@ const DefiOverlay = () => {
     // Focus the layer so keys go to it (not to the museum's window shortcuts)
     useEffect(() => { if (open) ref.current?.focus(); }, [open]);
     useEffect(() => {
-        if (open) setWatchRoom({ logs:'logs',chameleon:'gallery',docagent:'studio' }[open]);
+        if (open) setWatchRoom({ logs:'logs',chameleon:'gallery',docagent:'studio',escape:'contact' }[open]);
         return () => { if (open) setWatchRoom(); };
     }, [open]);
     if (open === 'logs') {
         return <DefiErrorBoundary onExit={closeDefiOverlay} component="museum-watch-room">
             <Suspense fallback={<p role="status">Loading Museum Watch…</p>}><WatchRoom onExit={closeDefiOverlay} /></Suspense>
+        </DefiErrorBoundary>;
+    }
+    if (open === 'escape') {
+        // SALLE CYBER, after the 1337 keypad: their Cyber Escape page (public/cyber-escape/) in an iframe
+        return <DefiErrorBoundary onExit={closeDefiOverlay} component="cyber-escape-frame">
+            <CyberEscapeFrame onExit={closeDefiOverlay} />
         </DefiErrorBoundary>;
     }
     if (open === 'chameleon') {

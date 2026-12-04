@@ -24,6 +24,6 @@ Allow: /
 
 # TODO: add a Sitemap line once the museum has its own domain
 
-# Archives internes (ne pas indexer)
+# Cyber Escape (their robots.txt line: part of the door 2 puzzle)
 User-agent: *
-Disallow: /archives-2046/
+Disallow: /sauvegarde-2026.txt

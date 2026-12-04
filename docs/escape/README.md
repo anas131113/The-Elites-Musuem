@@ -1,91 +1,60 @@
-# Cyber Escape · « Opération Mémoire Effacée »
+# Cyber Escape · SALLE CYBER
 
-## L'histoire
-Cette nuit, le groupe de hackers **Les Effaceurs** a supprimé une invention des archives
-du musée. Le visiteur doit retrouver leurs traces dans la **Salle Cyber** et restaurer
-la mémoire avant qu'elle ne s'efface.
+The team's game (branch `cyber`, Flask + Three.js): three sequential challenges in a 3D network
+with portals. Solving all 3 restores the network and shows the final flag. In the museum it sits
+behind the **SALLE CYBER** door, after the museum's own lock.
 
-## Comment jouer
-**Aucune sauvegarde :** chaque chargement de page (ou rafraîchissement) repart de zéro :
-porte SALLE CYBER verrouillée, code du clavier à retrouver, seule la porte WEB ouverte,
-minuteur et indices remis à zéro, pas de récompense. La victoire (succès « Gardien de la
-Mémoire », cadre INV-2039 dans le couloir) ne vaut que pour la visite en cours.
+## How to play
 
-1. **Trouver le code.** La porte SALLE CYBER du couloir est verrouillée (cadenas corail,
-   plaque « Accès restreint »). Un des tableaux « Cadre vide ! » cache le code : survolez-le.
-2. **Le clavier.** Cliquez sur la porte : un clavier 3D apparaît (souris ou clavier :
-   chiffres, Retour arrière, Entrée, Échap). Bon code → cadenas ouvert, cadre corail → teal,
-   la porte s'ouvre (pour cette visite seulement).
-3. **La salle.** Trois portes : 1 WEB, 2 CRYPTO, 3 FORENSICS. Chaque porte s'ouvre quand la
-   précédente est résolue. Derrière : un terminal (énoncé, fichiers, 2 indices à +60 s, réponse).
-   Minuteur et barre de progression au mur, panneau « Retour au musée » (ou Échap).
-4. **Victoire.** Les lumières passent du rouge au teal, « MÉMOIRE RESTAURÉE », succès
-   « Gardien de la Mémoire », et dans le couloir le premier cadre vide affiche
-   INV-2039 « Restaurée par vous ».
+1. In the corridor, the second empty frame (clue frame) gives the code. Click the SALLE CYBER door: the padlock shakes and the 3D keypad appears. Type the code and press Enter.
+2. The door opens and their game opens full screen over the museum. The museum's 3D is paused, with no reload and no URL change.
+3. « Entrer dans le réseau », then « Afficher l'énigme » for each portal. « Indice » gives a hint; « Recommencer » restarts.
+4. One exit: **« ⬅ Retour au couloir »** (top-left, under their top bar) or **Esc**. You come back in front of the door.
 
-## Où vit chaque énigme
-| Énigme | Indice / fichier | Réponse vérifiée par |
+The ★ menu and the map lead to the door (keypad first); they never skip the code. Reloading the page locks the door again. Each opening of the game starts from zero.
+
+## Where each challenge lives
+
+| Portal | What the player uses | Served by |
 |---|---|---|
-| 1 · WEB « La Fuite » | `public/robots.txt` → `public/archives-2046/note.txt` | serveur |
-| 2 · CRYPTO « Le Message Intercepté » | `public/escape/message.txt` (Base64 + Vigenère) | serveur |
-| 3 · FORENSICS « Les Traces » | `public/escape/access.log` | serveur |
-
-- Textes des énigmes (sans réponses) : `src/escape/puzzles.js`
-- Génération des fichiers : `node scripts/escape/generate-puzzles.mjs` (déterministe), preuve
-  du déchiffrement : `node scripts/escape/verify-puzzle2.mjs`
-- Solutions (jury) : [SOLUTIONS.md](SOLUTIONS.md)
+| 1 · Cryptographie | Base64 text in the challenge panel | `functions/api/state.js` (payload) |
+| 2 · Sécurité web | `/admin-fake` → view source (Ctrl+U) → comment → `/sauvegarde-2026.txt` (also in `robots.txt`) | `functions/admin-fake.js` (their `admin_fake.html`), `functions/sauvegarde-2026.txt.js`, `public/robots.txt` |
+| 3 · Forensique | `/api/auth-log` (sshd log) | `functions/api/auth-log.js` (their `build_auth_log`, same text) |
 
 ## Code
-| Fichier | Rôle |
-|---|---|
-| `src/escape/escapeStore.js` | état partagé, en mémoire uniquement |
-| `src/escape/escapeApi.js` | appels au serveur ; jeton de partie en mémoire |
-| `src/escape/CyberLock.jsx`, `Keypad3D.jsx` | cadenas, plaque, clavier 3D |
-| `src/escape/CyberRoom.jsx`, `CyberTerminal.jsx`, `CyberVictory.jsx` | salle, terminaux (`<Html transform occlude>`), victoire |
-| `src/escape/cyberFlow.js` | couloir ⇄ salle (fondu noir) |
-| `functions/api/escape/submit.js`, `functions/_lib/escape.js` | vérification serveur |
-| `src/config/theme2046.js` → `escape` | couleurs, code du clavier, pénalité d'indice |
 
-## Sécurité
-- **Réponses jamais côté client.** Le navigateur envoie `{ puzzle, answer }` à
-  `POST /api/escape/submit` ; seul le serveur décide. `src/` ne contient aucune réponse.
-- **Empreintes, pas de réponses.** Le serveur compare `SHA-256(trim + minuscules)` à des
-  empreintes stockées (comparaison en temps constant). Les réponses en clair n'existent que
-  dans `docs/escape/SOLUTIONS.md`.
-- **Ordre imposé côté serveur.** L'énigme N est refusée (403) tant que N-1 n'est pas résolue.
-- **Jeton de partie, aucune persistance.** Au premier essai, le navigateur appelle
-  `POST /api/escape/start` : le serveur renvoie un jeton de partie signé HMAC-SHA256
-  (`ESCAPE_SECRET`) qui contient les énigmes résolues. Le navigateur le garde **en mémoire
-  seulement** et l'envoie dans l'en-tête `X-Escape-Run` ; le serveur renvoie un jeton mis à
-  jour après chaque réponse. Rafraîchir = plus de jeton = nouvelle partie. Jeton absent,
-  modifié ou de plus de 12 h → 403. Rien n'est stocké (ni localStorage, ni cookie ; l'ancien
-  cookie `elites_escape` est expiré et les anciennes clés `elites_*` de l'escape sont
-  effacées au chargement).
-- **Limite de débit.** 5 essais par minute **par IP**, indépendante de la partie (une
-  nouvelle partie ne redonne pas d'essais) → 429 + `Retry-After`. La limite par IP est en mémoire (par instance Workers) : best effort ;
-  pour une limite stricte, utiliser Cloudflare KV / Durable Objects ou une règle WAF.
-- **Journalisation.** Toute erreur passe par `functions/_lib/logger.js` (une ligne JSON),
-  pour le défi Logs. Jamais de réponse ni de secret dans les logs.
-- **Non secret, assumé :** le code du clavier (1337) est écrit dans le musée, donc vérifié
-  côté client. L'identifiant « INV-2039 » apparaît dans l'énoncé de l'énigme 3 (voulu).
-- Le contenu complet d'INV-2039 (`functions/_data/inv-2039.json`) n'est renvoyé qu'après
-  les 3 énigmes.
+- **Their page (unchanged):** `public/cyber-escape/index.html` and `static/three.min.js`. Only the 4 Jinja expressions were replaced with static values: the site name ×3 (« THE ELITES MUSEUM ») and the `three.min.js` URL.
+- **Their backend ported** to Cloudflare Pages Functions at the same paths and with the same JSON:
+  - `GET /api/state`, `POST /api/answer`, `POST /api/reset`, `GET /api/hint/:door`, `GET /api/auth-log`;
+  - `GET /admin-fake`, `GET /sauvegarde-2026.txt`;
+  - `GET /cyber-escape/` (their page plus a fresh run).
+  - Shared code: `functions/_lib/cyber.js`.
+- **Their Python files** are kept for reference in `apps/cyber-escape-flask/` (not served, not deployed).
+- **Museum side:**
+  - `src/components/ui/CyberEscapeFrame.jsx`: same-origin iframe, exit, Esc and achievement.
+  - `DefiOverlay.jsx` (`escape`).
+  - `DoorSection.jsx`: keypad → overlay.
+  - `src/lib/cyberDoorBridge.js`: ★ menu / map → nearest SALLE CYBER door.
+  - Kept: `src/escape/` (Keypad3D, CyberLock, escapeStore, lockEvents) and the clue frame.
+- **Victory:** when their page shows the flag (`<code class="flag">`), « Gardien de la Mémoire » unlocks. It is read from outside the iframe, with no change to their code, and is not saved (this visit only).
+- **Retired:** the first Cyber Escape (3D room, terminals, INV-2039 reward, `/api/escape/*`, public puzzle files). It is archived in `src/_unused/escape/` (code, functions, docs, generators); none of it is built or served.
 
-## Tester en local
-Une seule commande (Vite sur 5173 + Functions via wrangler sur 8788, `/api` relayé par Vite) :
-```bash
-npm run dev:full
-```
-puis ouvrir **http://localhost:5173**. Le secret local est dans `.dev.vars` (gitignoré) ;
-s'il manque :
-```bash
-echo "ESCAPE_SECRET=$(node -e "console.log(require('crypto').randomBytes(32).toString('hex'))")" >> .dev.vars
-```
-- `npm run dev` seul : pas de Functions → le terminal affiche « Serveur indisponible ».
-- wrangler local envoie `CF-Connecting-IP=127.0.0.1` : tous les onglets partagent la limite par IP.
+## Security
 
-**Cloudflare Pages (production)** : définir `ESCAPE_SECRET` dans
-Settings → Environment variables (type *Secret*, ≥ 32 caractères aléatoires), sinon
-`/api/escape/submit` répond 500.
+- **Answers:** stored only as SHA-256 of their normalization (spaces removed, upper case, like their `norm()`), in `functions/_lib/cyber.js`. Answers never appear in `public/` or the JS bundle. The backup file legitimately contains OMBRE: that is the puzzle.
+- **Order enforced by the server:**
+  - portal N answer → 403 until N-1 is solved;
+  - `/admin-fake` and `/sauvegarde-2026.txt` → 403 before portal 1;
+  - `/api/auth-log` → 403 before portal 2.
+- **Run token:** `{ run, solved, last, iat }`, HMAC-SHA-256 signed with `ESCAPE_SECRET` (6 h max). A tampered token means an empty run.
+- **No persistence:**
+  - The token rides in a **session cookie** (`cyber_run`: HttpOnly, SameSite=Strict, Secure in production, no Max-Age, so it is never written to disk as a persistent cookie). There is no localStorage.
+  - Every load of `/cyber-escape/` replaces it with a **new empty run**, so each door opening starts from zero.
+  - Why a cookie and not a header: their clue links open in new tabs (`target=_blank`), and a header can't follow a link.
+- **Rate limit:** 1 answer per second per run (their rule, 429 « Trop rapide ») plus 10 per minute per IP (per isolate).
+- **Flag:** returned by `/api/state` only when the 3 portals are solved in the run. Override it with env `CYBER_FLAG` (default `NDI{NUIT_BLANCHE_RESOLUE}`).
+- **Errors:** go through the shared logger and into **Museum Watch** (D1). `/api/*` errors are reported by `_middleware.js`; `/admin-fake`, `/sauvegarde-2026.txt` and `/cyber-escape/` are reported by `cyberRoute` (component `cyber-escape`). Answers and tokens are never logged, and `watch.js` strips them as well.
 
-Remise à zéro : rafraîchir la page (rien n'est sauvegardé).
+## Test locally
+
+`npm run dev:full` (Vite proxies `/cyber-escape`, `/admin-fake`, `/sauvegarde-2026.txt` and `/api` to wrangler). Needs `ESCAPE_SECRET` (16+ characters) in `.dev.vars`. Solutions for the jury: [SOLUTIONS.md](SOLUTIONS.md).

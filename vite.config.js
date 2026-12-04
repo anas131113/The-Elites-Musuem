@@ -53,6 +53,8 @@ export default defineConfig({
     ],
   },
   server: {
+    // wrangler's build output (.wrangler/tmp) must not reload the museum page
+    watch: { ignored: ['**/.wrangler/**', '**/apps/cyber-escape-flask/**'] },
     proxy: {
       // Cloudflare Pages Functions run by `npm run dev:api` (wrangler, port 8788).
       // If wrangler is not running, answer 503 so the museum still works and
@@ -70,6 +72,8 @@ export default defineConfig({
           });
         },
       },
+      // Cyber Escape (their game, functions/_lib/cyber.js): page + clue routes outside /api
+      '^/(cyber-escape|admin-fake|sauvegarde-2026\.txt)': { target: 'http://127.0.0.1:8788', changeOrigin: true },
       '/sanity-cdn': {
         target: 'https://cdn.sanity.io',
         changeOrigin: true,

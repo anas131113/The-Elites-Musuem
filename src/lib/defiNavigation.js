@@ -1,6 +1,7 @@
 import { DEFI_LINKS, ROOM_TO_DEFI } from '../config/defiLinks';
 import { openDefiOverlay } from './defiOverlay';
 import { enterDataDetective, leaveDataDetective } from './dataDetectiveBridge';
+import { goToCyberDoor } from './cyberDoorBridge';
 
 export const DEFI_NOTICE_EVENT = 'defi-notice';
 
@@ -21,6 +22,9 @@ export function goToDefi(id) {
         if (enterDataDetective()) return true;
     } else {
         leaveDataDetective(); // from inside the Observatory (map / ★ menu): leave it first
+    }
+    if (link?.door) {
+        if (goToCyberDoor()) return true; // SALLE CYBER: to the locked door (keypad), never past it
     }
     if (link?.overlay) {
         openDefiOverlay(DEFI_LINKS[id] ? id : ROOM_TO_DEFI[id]);

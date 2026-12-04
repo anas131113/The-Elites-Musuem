@@ -17,13 +17,12 @@ import CyberLock from '../../../escape/CyberLock';
 import { lockEvent } from '../../../escape/lockEvents';
 import { useEscape, setEscape, getEscape, unlockCyber } from '../../../escape/escapeStore';
 import Keypad3D from '../../../escape/Keypad3D';
-import { enterCyberRoom } from '../../../escape/cyberFlow';
 import { prefersReducedMotion } from '../../../config/theme2046';
 import { NIGHT_ENABLED } from '../nightMode';
 import { THEME_2046, ROOM_COLORS } from '../../../config/theme2046';
 import { ROOM_TO_DEFI } from '../../../config/defiLinks';
 import { getDefiLink, goToDefi } from '../../../lib/defiNavigation';
-import { DEFI_OVERLAY_CLOSED } from '../../../lib/defiOverlay';
+import { DEFI_OVERLAY_CLOSED, openDefiOverlay } from '../../../lib/defiOverlay';
 
 // Constants from CorridorSegment
 const WALL_X_OUTER = 3.5;
@@ -160,6 +159,22 @@ const DoorSection = ({
         return Math.min(0.25, 1.1 / (longest * 0.62));
     }, [signLines]);
 
+    // ★ menu / map → SALLE CYBER: the nearest Cyber door offers its own click (src/lib/cyberDoorBridge.js)
+    const handleClickRef = useRef();
+    useEffect(() => {
+        if (!isCyber) return undefined;
+        const offer = (e) => {
+            if (!groupRef.current) return;
+            const p = new THREE.Vector3();
+            groupRef.current.getWorldPosition(p);
+            const c = new THREE.Vector3();
+            camera.getWorldPosition(c);
+            e.detail.push({ dist: p.distanceTo(c), go: () => handleClickRef.current?.({ stopPropagation: () => {} }) });
+        };
+        window.addEventListener('cyber:offer', offer);
+        return () => window.removeEventListener('cyber:offer', offer);
+    }, [isCyber, camera]);
+
     // Listen for pending door click (auto-click after teleport)
     useEffect(() => {
         // Only trigger for segment 0 doors (closest to start) and matching ID
@@ -213,7 +228,6 @@ const DoorSection = ({
     // SALLE CYBER keypad state (Cyber Escape)
     const keypadModeRef = useRef(false);
     const openKeypadRef = useRef();
-    const enterCyberDoorRef = useRef();
     const [showKeypad, setShowKeypad] = useState(false);
     const showKeypadRef = useRef(false);   // keypad open and closable
     const closeKeypadRef = useRef();
@@ -552,17 +566,13 @@ const DoorSection = ({
                     openKeypadRef.current?.();
                     return;
                 }
-                if (isCyber) {
-                    // Unlocked SALLE CYBER: open and walk into the 3D Cyber room
-                    enterCyberDoorRef.current?.();
-                    return;
-                }
                 // Défi doors (no 3D rooms anymore): open the door, then go to the
                 // défi URL or show "salle en préparation" and come back.
                 runDefiDoorRef.current?.();
             }
         });
     }, [camera, side, isOpen, isAnimating, setCameraOverride, isFastTeleport, cyberLocked, isCyber]);
+    handleClickRef.current = handleClick;
 
     const openDoor = useCallback((fastMode = false) => {
         if (!doorRef.current) return;
@@ -679,7 +689,8 @@ const DoorSection = ({
                         z: camera.position.z + dir.z * 1.5,
                         duration: 0.7,
                         ease: 'power2.in',
-                        onComplete: () => goToDefi(doorId),
+                        // SALLE CYBER: past the keypad, straight to their game (goToDefi would lead back to the door)
+                        onComplete: () => (isCyber ? openDefiOverlay(ROOM_TO_DEFI[doorId]) : goToDefi(doorId)),
                     });
                     return;
                 }
@@ -763,8 +774,8 @@ const DoorSection = ({
         keypadModeRef.current = false;
         setShowKeypad(false);
         setEscape({ keypadOpen: false });
-        // the door now opens normally and the visitor enters the Cyber room
-        enterCyberDoorRef.current?.();
+        // the door now opens and their Cyber Escape game opens in the overlay
+        runDefiDoorRef.current?.();
     };
 
     // Keypad open: a click anywhere else, the wheel, a swipe or an arrow key
@@ -788,55 +799,6 @@ const DoorSection = ({
             window.removeEventListener('keydown', onKey);
         };
     }, [showKeypad]);
-
-    // Open the SALLE CYBER door, step in, fade into the Cyber room (src/escape)
-    enterCyberDoorRef.current = () => {
-        if (!doorRef.current) return;
-        defiBusyRef.current = true;
-        setIsOpen(true);
-        const reduced = prefersReducedMotion();
-        if (openAudioRef.current && !reduced) {
-            const vol = isMuted ? 0 : DOOR_AUDIO_SETTINGS.openVolume * globalVolume;
-            openAudioRef.current.setVolume(vol);
-            if (openAudioRef.current.isPlaying) openAudioRef.current.stop();
-            openAudioRef.current.play();
-        }
-        const openAngle = side === 'left' ? Math.PI * 0.6 : -Math.PI * 0.6;
-        const goIn = () => {
-            const doorWorld = new THREE.Vector3();
-            groupRef.current?.getWorldPosition(doorWorld);
-            enterCyberRoom({
-                anchorZ: doorWorld.z,
-                onExit: () => {
-                    // back in the corridor, behind the fade: close the door, restore the view
-                    if (doorRef.current) { gsap.killTweensOf(doorRef.current.rotation); doorRef.current.rotation.y = 0; }
-                    if (handleRef.current) handleRef.current.rotation.z = 0;
-                    setIsOpen(false);
-                    const saved = savedCameraState.current;
-                    gsap.killTweensOf(camera.position);
-                    camera.position.set(saved.x, saved.y, saved.z);
-                    camera.rotation.set(saved.rotationX, saved.rotationY, saved.rotationZ);
-                    setIsAnimating(false);
-                    setIsTiltLocked(false);
-                    setCameraOverride?.(false);
-                    defiBusyRef.current = false;
-                },
-            });
-        };
-        if (reduced) { doorRef.current.rotation.y = openAngle; goIn(); return; }
-        if (handleRef.current) gsap.to(handleRef.current.rotation, { z: side === 'left' ? 0.4 : -0.4, duration: 0.15 });
-        gsap.to(doorRef.current.rotation, {
-            y: openAngle, duration: 0.7, ease: 'power2.out',
-            onComplete: () => {
-                const dir = new THREE.Vector3();
-                camera.getWorldDirection(dir);
-                gsap.to(camera.position, {
-                    x: camera.position.x + dir.x * 1.4, z: camera.position.z + dir.z * 1.4,
-                    duration: 0.8, ease: 'power2.in', onComplete: goIn,
-                });
-            },
-        });
-    };
 
     // Handle room ready callback - open door when room is fully loaded
     // Use ref to prevent multiple calls (state might not update fast enough)

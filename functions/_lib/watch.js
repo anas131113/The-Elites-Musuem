@@ -8,7 +8,13 @@
  *
  * This file exports no onRequest* handler, so Pages does not turn it into a route.
  */
-import { safeEqual } from './escape.js';
+/** Constant-time string compare (admin key). */
+function safeEqual(a, b) {
+    if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) return false;
+    let d = 0;
+    for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
+    return d === 0;
+}
 
 export const RETENTION_MS = 7 * 24 * 3600 * 1000;
 export const MAX_BODY = 16 * 1024;                 // bytes per ingested report
@@ -44,7 +50,8 @@ export function ensureSchema(db) {
 
 // ---- Privacy: second sanitization, server side ------------------------------
 
-const ANSWERS = ['chronos', 'inv-2039', '185.23.44.12@03:17', '185.23.44.12'];
+// Cyber Escape answers (current game + the retired one): never stored in the logs
+const ANSWERS = ['lumiere', 'ombre', '203.0.113.42', 'chronos', 'inv-2039', '185.23.44.12@03:17', '185.23.44.12'];
 const PATTERNS = [
     [/[\w.+-]+@[\w-]+\.[\w.-]+/g, '[email]'],
     [/\b(?:authorization|cookie|set-cookie|x-escape-run)\s*[:=]\s*[^\s,;]+(?:\s+[^\s,;]+)?/gi, '[header]'],
