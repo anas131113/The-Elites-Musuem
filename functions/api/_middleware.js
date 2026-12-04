@@ -1,9 +1,14 @@
+import { normalize, storeEvent } from '../_lib/watch.js';
+
 const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 export function reportMuseumFailure(context, requestId, status, kind = 'http') {
   const { env, request } = context;
-  if (!env.WATCH_SERVER_KEY || !env.WATCH_INGEST_URL) return;
+  // THE ELITES MUSEUM: same-origin Museum Watch in D1 (functions/_lib/watch.js) → written directly,
+  // no HTTP hop. Without WATCH_DB, the team's original delivery to WATCH_INGEST_URL below.
+  if (!env.WATCH_DB && (!env.WATCH_SERVER_KEY || !env.WATCH_INGEST_URL)) return;
   const segment = new URL(request.url).pathname.split('/')[2];
+  if (segment === 'watch') return; // never report the monitoring API about itself
   const component = ['docagent', 'escape', 'health', 'log', 'votes'].includes(segment) ? segment : 'museum-api';
   const correlationId = request.headers.get('X-Correlation-ID');
   const failure = {
@@ -12,6 +17,20 @@ export function reportMuseumFailure(context, requestId, status, kind = 'http') {
     upstream: ['MuseumUpstreamError', 'warning', 'DocAgent fell back to local rules after an AI provider failure'],
   };
   const [type, severity, message] = failure[kind];
+  if (env.WATCH_DB) {
+    const report = {
+      type, severity, component, message, status: status ?? undefined, requestId,
+      room: component === 'escape' ? 'contact' : component === 'docagent' ? 'studio' : 'unknown',
+      route: '/api/' + component,
+      correlationId: uuid.test(correlationId ?? '') ? correlationId : requestId,
+    };
+    context.waitUntil(
+      storeEvent(env.WATCH_DB, normalize(report, { env, server: true })).catch(() => {
+        console.error(JSON.stringify({ type: 'MonitoringDeliveryFailure', requestId, component, status }));
+      }),
+    );
+    return;
+  }
   context.waitUntil(
     fetch(env.WATCH_INGEST_URL.replace(/\/$/, '') + '/api/events', {
       method: 'POST',

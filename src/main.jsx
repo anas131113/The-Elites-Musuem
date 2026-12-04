@@ -11,6 +11,7 @@ import { DEFI_LINKS } from './config/defiLinks'
 import ComingSoonPage from './components/dom/ComingSoonPage'
 
 const WatchRoom = lazy(() => import('./museumWatch/WatchRoom'))
+const AdminLogs = lazy(() => import('./components/admin/AdminLogs'))
 
 // --- Console Signature ---
 if (typeof window !== 'undefined') {
@@ -46,9 +47,17 @@ if (/^\/museum-watch\/?$/.test(window.location.pathname)) {
     </WatchBoundary>,
   );
 } else if (isLogsAdmin) {
-  // /admin/logs redirects to the configured administrator dashboard.
-  if (watchBase) {
+  // /admin/logs: an EXTERNAL Watch service (http… URL) has its own dashboard → redirect (team's
+  // behaviour); with our same-origin service (/api/watch, D1) → our admin view (WATCH_ADMIN_KEY).
+  if (/^https?:/.test(watchBase || '')) {
     window.location.replace(watchBase);
+  } else if (watchBase) {
+    document.title = 'Museum Watch · admin — THE ELITES MUSEUM';
+    createRoot(document.getElementById('root')).render(
+      <StrictMode>
+        <Suspense fallback={<p>Chargement…</p>}><AdminLogs /></Suspense>
+      </StrictMode>,
+    );
   } else {
     document.title = 'Logs — THE ELITES MUSEUM';
     createRoot(document.getElementById('root')).render(
