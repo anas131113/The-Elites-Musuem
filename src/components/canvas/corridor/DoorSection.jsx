@@ -13,6 +13,9 @@ import { ROOMS } from '../../../data/rooms';
 import { inkText } from '../neon';
 import NeonFrame from '../NeonFrame';
 import { WallTrim } from './CorridorShell';
+import { Solid } from '../future/Architecture';
+import { GrandPortal } from '../future/GrandGallery';
+import { doorColors, palette, signageFont } from '../future/materials';
 import CyberLock from '../../../escape/CyberLock';
 import { lockEvent } from '../../../escape/lockEvents';
 import { useEscape, setEscape, getEscape, unlockCyber } from '../../../escape/escapeStore';
@@ -240,24 +243,6 @@ const DoorSection = ({
     // Dynamic tilt state
     const currentTilt = useRef(0);
 
-    // Load wall texture
-    const originalWallTexture = useTexture('/textures/corridor/wall_texture.webp');
-
-    // Clone texture to have independent repeat settings (fixes scaling issues)
-    const wallTexture = useMemo(() => {
-        const tex = originalWallTexture.clone();
-        tex.needsUpdate = true;
-        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-
-        // ShapeGeometry uses world-space UVs (1 unit = 1 meter), unlike PlaneGeometry (0..1)
-        // We want 1 repeat every 2 meters (0.5 density), so we set repeat to 0.5
-        tex.repeat.set(0.5, 0.5);
-
-        // Adjust offset to center texture (optional, nice for alignment)
-        tex.offset.set(0.5, 0.5);
-
-        return tex;
-    }, [originalWallTexture]);
 
     // Load door textures - use the right texture based on label
     const doorTexturePath = DOOR_TEXTURES[label] || DOOR_TEXTURES['THE GALLERY'];
@@ -1146,7 +1131,7 @@ const DoorSection = ({
             <group ref={groupRef}>
                 {/* Wall segment with door hole */}
                 <mesh position={[wallOffsetX, 0, 0]} geometry={wallWithHoleGeometry}>
-                    <meshBasicMaterial color="#e0e0e0" map={wallTexture} roughness={1} metalness={0} side={THREE.DoubleSide} />
+                    <meshBasicMaterial color="#75523e" defines={{ NO_NIGHT_2046: '' }} side={THREE.DoubleSide} />
                 </mesh>
 
                 {/* === ARROW DECORATION === */}
@@ -1278,7 +1263,7 @@ const DoorSection = ({
                                 {signLines.map((line, i) => (
                                     <Text
                                         key={i}
-                                        font="/fonts/CabinSketch-Bold.ttf"
+                                        font={signageFont}
                                         fontSize={signFontSize}
                                         {...inkText(roomColor)}
                                         anchorX="center"
@@ -1290,7 +1275,7 @@ const DoorSection = ({
                                 ))}
                                 {signSubtitle && (
                                     <Text
-                                        font="/fonts/CabinSketch-Regular.ttf"
+                                        font={signageFont}
                                         fontSize={signFontSize * 0.42}
                                         {...inkText(roomColor)}
                                         anchorX="center"
@@ -1328,6 +1313,7 @@ const DoorSection = ({
                         />
                     )}
 
+                    <GrandPortal width={doorWidth} height={doorHeight} depth={.075} accent={roomColor} /> {/* our room colours */}
                     {/* === DOOR INTERIOR CORRIDOR + ROOM === */}
                     {/* Always render, but pass showRoom prop for lazy loading giant room */}
                     <RoomInterior
@@ -1357,8 +1343,8 @@ const DoorSection = ({
                         {isCyber && (
                             <CyberLock
                                 unlocked={cyberUnlocked}
-                                lockPosition={[doorMeshX, -0.25, 0.03]}
-                                plaquePosition={[doorMeshX, 0.45, 0.03]}
+                                lockPosition={[doorMeshX, -0.25, 0.11]}
+                                plaquePosition={[doorMeshX, 0.45, 0.11]}
                             />
                         )}
                         {/* Clickable hitbox (invisible) for pointer events */}
@@ -1404,6 +1390,11 @@ const DoorSection = ({
                             />
                         </mesh>
 
+                        <group position={[doorMeshX,-.2,.056]}>
+                            <Solid at={[0,0,0]} size={[doorWidth-.06,doorHeight-.06,.075]} color="#513c36" bevel />
+                            <Solid at={[0,.53,.046]} size={[doorWidth*.73,.39,.025]} color={palette.navy} bevel />
+                            <Solid at={[0,.52,.062]} size={[doorWidth*.66,.035,.015]} color={roomColor} />
+                        </group>
                         {/* Door Back Texture */}
                         <mesh
                             position={[doorMeshX, -0.2, -0.01]}

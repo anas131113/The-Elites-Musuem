@@ -2,7 +2,10 @@ import { useRef, useState, useEffect } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { Text, useTexture } from '@react-three/drei';
 import { BRAND_TEXT } from '../neon';
-import HologramExhibit from './HologramExhibit';
+import { Solid, Wayfinding } from '../future/Architecture';
+import { EntranceNiches, GrandPortal } from '../future/GrandGallery';
+import { palette, signageFont } from '../future/materials';
+import { HumanityTimeline } from '../future/Exhibits';
 import * as THREE from 'three';
 import gsap from 'gsap';
 import '../shaders/RevealMaterial'; // Registers alpha-discard reveal shader
@@ -11,7 +14,7 @@ import { useAchievements } from '../../../context/AchievementsContext';
 import { isTouchDevice } from '../../../utils/deviceDetect';
 
 // Use same font as App.jsx preload (Inter) - works reliably
-const FONT_URL = 'https://fonts.gstatic.com/s/inter/v12/UcCO3FwrK3iLTeHuS_fvQtMwCp50KnMw2boKoduKmMEVuLyfAZ9hjp-Ek-_EeA.woff';
+
 
 
 
@@ -56,7 +59,6 @@ const EntranceDoors = ({
     const isMobileDevice = typeof window !== 'undefined' && (isTouchDevice() || window.innerWidth < 1000);
     const dummyTex = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
 
-    const frameTexture = useTexture('/textures/doors/frame_sketch.webp');
     // *_clean versions: no tech stickers (made by scripts/clean_textures.mjs, originals kept)
     const doorLeftTexture = useTexture('/textures/doors/door_left_sketch_clean.webp');
     const doorRightTexture = useTexture('/textures/doors/door_right_sketch_clean.webp');
@@ -72,14 +74,8 @@ const EntranceDoors = ({
 
     // Dynamic textures for mobile
     const doorBackTexture = useTexture(isMobileDevice ? '/textures/doors/door_back.webp' : '/textures/doors/door_back_left_sketch.webp');
-    const edgeTexture = useTexture(isMobileDevice ? '/textures/doors/pien_sketch.webp' : '/textures/doors/pien.webp');
 
-    const bricksTexture = useTexture('/textures/entrance/wall_bricks_2.webp');
-    const stonePathTexture = useTexture('/textures/entrance/stone-path.webp');
-    const windowSketchTexture = useTexture('/textures/entrance/window_sketch.webp');
     // avatar_window.webp (original owner's character) is no longer shown: the window stays empty
-    const treeTexture = useTexture('/textures/entrance/tree_sketch.webp');
-    const potTexture = useTexture('/textures/entrance/pot_with_duck.webp');
     const bugTexture = useTexture('/textures/entrance/bug_sketch.webp');
     const inkSplashTexture = useTexture('/images/ink-splash.webp');
     const speechBubbleTexture = useTexture('/textures/entrance/speech_bubble.webp');
@@ -529,76 +525,36 @@ const EntranceDoors = ({
     // Frame center Y - aligned with doors
     const frameCenterY = doorBottomY + frameHeight / 2;
 
-    const facadeYOffset = -1.65;
 
 
-    const pathWidth = frameWidth + 0.4;
     // New texture is 1005x2317 (approx 1:2.3 ratio). 
     // Width 2.44 * 2.3 = ~5.6 height.
-    const pathLength = 5.62;
 
     return (
         <group ref={groupRef} position={[position[0], 0, position[2]]}>
 
-            {/* === STONE PATH FLOOR (On Top - in front of entrance) === */}
-            {/* WYSOKOŚĆ STONE PATH: zmień 'floorY + 0.02' - większa liczba = wyżej */}
-            <mesh
-                position={[0, floorY + 0.02, pathLength / 2]}
-                rotation={[-Math.PI / 2, 0, 0]}
-            >
-                <planeGeometry args={[pathWidth, pathLength]} />
-                <meshBasicMaterial color="#e0e0e0"
-                    map={stonePathTexture}
-                    transparent={true}
-                />
-            </mesh>
-
-
+            <EntranceNiches />
+            <GrandPortal width={doorOpeningWidth} height={doorHeight} center={doorCenterY} depth={.19} accent="#ffd29d" twin/>
+            <Wayfinding at={[0,1.42,.32]} label="THE ELITES MUSEUM" subtitle="2046  /  ACCUEIL" size={.28}/>
+            <HumanityTimeline position={[-2.67,floorY,1.06]} />
+            <Solid at={[2.85,floorY+.15,1.37]} size={[1.6,.30,1.18]} color="#6e4936" bevel/>
+            <Wayfinding at={[2.85,floorY+1.34,1.5]} label="BIENVENUE" subtitle="CLIQUEZ SUR LES PORTES" size={.19}/>
             {/* LEFT WALL PANEL */}
             <mesh position={[-(doorOpeningWidth / 2 + sideWallWidth / 2), wallCenterY, 0]}>
                 <boxGeometry args={[sideWallWidth, corridorHeight, wallThickness]} />
-                <meshBasicMaterial color="#e0e0e0" roughness={0.95} />
+                <meshBasicMaterial color="#7d5344" defines={{ NO_NIGHT_2046: '' }} />
             </mesh>
 
             {/* RIGHT WALL PANEL */}
             <mesh position={[(doorOpeningWidth / 2 + sideWallWidth / 2), wallCenterY, 0]}>
                 <boxGeometry args={[sideWallWidth, corridorHeight, wallThickness]} />
-                <meshBasicMaterial color="#e0e0e0" roughness={0.95} />
+                <meshBasicMaterial color="#7d5344" defines={{ NO_NIGHT_2046: '' }} />
             </mesh>
 
             {/* TOP WALL PANEL */}
             <mesh position={[0, topWallCenterY, 0]}>
                 <boxGeometry args={[doorOpeningWidth, topWallHeight, wallThickness]} />
-                <meshBasicMaterial color="#e0e0e0" roughness={0.95} />
-            </mesh>
-
-            {/* === BRICK FACADE === */}
-            {/* 
-                DOSTOSOWANIE OBRAZKA (TEXTURE ADJUSTMENT):
-                1. args={[Szerokość, Wysokość]} - Rozmiar obrazka
-                2. facadeYOffset - Przesunięcie góra/dół (np. -1 obniży, 1 podwyższy)
-            */}
-            <mesh position={[0, wallCenterY + facadeYOffset + 1.65, 0.15]}>
-                {/* args={[Szerokość, Wysokość]} - Zmieniaj te liczby (np. 7, 8) */}
-                <planeGeometry args={[16., 8]} />
-                <meshBasicMaterial color="#e0e0e0"
-                    map={bricksTexture}
-                    transparent={true}
-                    alphaTest={0.01}
-                    roughness={0.9}
-                />
-            </mesh>
-
-            {/* === TEXTURED FRAME === */}
-            <mesh position={[0, frameCenterY, 0.12]}>
-                <planeGeometry args={[frameWidth, frameHeight]} />
-                <meshBasicMaterial color="#e0e0e0"
-                    map={frameTexture}
-                    transparent={true}
-                    alphaTest={0.1}
-                    roughness={0.9}
-                    depthWrite={false}
-                />
+                <meshBasicMaterial color="#7d5344" defines={{ NO_NIGHT_2046: '' }} />
             </mesh>
 
             {/* LEFT DOOR */}
@@ -611,9 +567,12 @@ const EntranceDoors = ({
                     onPointerLeave={handlePointerLeave}
                 >
                     <boxGeometry args={[doorWidth, doorHeight, 0.04]} />
-                    <meshBasicMaterial color="#e0e0e0" map={edgeTexture} roughness={0.9} />
+                    <meshBasicMaterial color="#344c69" roughness={0.9} defines={{ NO_NIGHT_2046: '' }} />
                 </mesh>
 
+                <Solid at={[doorWidth / 2,0,.107]} size={[doorWidth-.06,doorHeight-.06,.055]} color="#554139" bevel/>
+                <Solid at={[doorWidth / 2,.32,.141]} size={[doorWidth*.68,.30,.035]} color={palette.navy} bevel/>
+                <Solid at={[doorWidth / 2,.32,.164]} size={[doorWidth*.57,.042,.016]} color={palette.cyan}/>
                 {/* Painted layer (behind sketch) - left door */}
                 {!isMobile && (
                     <mesh position={[doorWidth / 2, 0, 0.088]}>
@@ -661,7 +620,7 @@ const EntranceDoors = ({
                         <meshBasicMaterial color="#e0e0e0" map={plaqueTexture} transparent={true} alphaTest={0.1} depthWrite={false} />
                     </mesh>
                     <Text
-                        font="/fonts/CabinSketch-Bold.ttf"
+                        font={signageFont}
                         fontSize={0.12}
                         {...BRAND_TEXT}
                         anchorX="center"
@@ -712,9 +671,12 @@ const EntranceDoors = ({
                     onPointerLeave={handlePointerLeave}
                 >
                     <boxGeometry args={[doorWidth, doorHeight, 0.04]} />
-                    <meshBasicMaterial color="#e0e0e0" map={edgeTexture} roughness={0.9} />
+                    <meshBasicMaterial color="#344c69" roughness={0.9} defines={{ NO_NIGHT_2046: '' }} />
                 </mesh>
 
+                <Solid at={[-doorWidth / 2,0,.107]} size={[doorWidth-.06,doorHeight-.06,.055]} color="#554139" bevel/>
+                <Solid at={[-doorWidth / 2,.32,.141]} size={[doorWidth*.68,.30,.035]} color={palette.navy} bevel/>
+                <Solid at={[-doorWidth / 2,.32,.164]} size={[doorWidth*.57,.042,.016]} color={palette.cyan}/>
                 {/* Painted layer (behind sketch) - revealed when sketch fades out on hover */}
                 {!isMobile && (
                     <mesh position={[-doorWidth / 2, 0, 0.088]}>
@@ -761,7 +723,7 @@ const EntranceDoors = ({
                         <meshBasicMaterial color="#e0e0e0" map={plaqueTexture} transparent={true} alphaTest={0.1} depthWrite={false} />
                     </mesh>
                     <Text
-                        font="/fonts/CabinSketch-Bold.ttf"
+                        font={signageFont}
                         fontSize={0.12}
                         {...BRAND_TEXT}
                         anchorX="center"
@@ -818,28 +780,15 @@ const EntranceDoors = ({
                 onPointerEnter={handleWindowEnter}
                 onPointerLeave={handleWindowLeave}
             >
-                {/* Window Frame Sketch - in front of bricks */}
-                <mesh position={[0, 0, 0.2]}>
-                    <planeGeometry args={[1.5, 1.5]} />
-                    <meshBasicMaterial color="#e0e0e0"
-                        map={windowSketchTexture}
-                        transparent={true}
-                    />
-                </mesh>
+                <Solid at={[0,.25,.23]} size={[1.5,1.26,.16]} color={palette.slate} bevel />
+                <Solid at={[0,.23,.325]} size={[1.35,1.04,.07]} color={palette.navy} bevel />
+                <Wayfinding at={[0,.32,.42]} label="SERVICE" subtitle="2046  /  TERMINAL" size={.15} />
             </group>
 
             {/* DUCK POT (Right Side - Under Window) */}
             <group position={[2.5, floorY + 0.45, 0.4]}>
-                {/* Pot texture */}
-                <mesh>
-                    <planeGeometry args={[3, 1.8]} />
-                    <meshBasicMaterial color="#e0e0e0"
-                        map={potTexture}
-                        transparent={true}
-                        alphaTest={0.01}
-                        depthWrite={false}
-                    />
-                </mesh>
+                <Solid at={[.15,.03,.035]} size={[1.05,.31,.22]} color={palette.silver} bevel />
+                <Solid at={[.38,.11,.16]} size={[.19,.12,.05]} color={palette.cyan} bevel />
 
                 {/* Invisible hitbox just for the duck (right side of pot) */}
                 <mesh
@@ -877,7 +826,7 @@ const EntranceDoors = ({
                         color="#1a1a1a"
                         anchorX="center"
                         anchorY="middle"
-                        font={FONT_URL}
+                        font={signageFont}
                         maxWidth={1.4}
                         textAlign="center"
                         visible={isDuckSpeaking} // Toggle visibility instead of mounting/unmounting
@@ -930,7 +879,7 @@ const EntranceDoors = ({
                 color="#1a1a1a"
                 anchorX="center"
                 anchorY="middle"
-                font="/fonts/CabinSketch-Bold.ttf"
+                font={signageFont}
                 outlineWidth={0.015}
                 outlineColor="#ffffff"
                 clipRect={[-1, -0.5, -1 + (clipProgress * 2.5), 0.5]}
@@ -942,22 +891,6 @@ const EntranceDoors = ({
 
 
 
-            {/* TREE (Left Side) — the hanging computer mouse was removed */}
-            <group position={[-2.9, floorY + 2.7, 1]}>
-                {/* Tree */}
-                <mesh position={[0, 0, 0]}>
-                    <planeGeometry args={[6, 8]} />
-                    <meshBasicMaterial color="#e0e0e0"
-                        map={treeTexture}
-                        transparent={true}
-                        alphaTest={0.01}
-                        depthWrite={false}
-                    />
-                </mesh>
-            </group>
-
-            {/* 2046 hologram exhibit (replaces the cat sketch) */}
-            <HologramExhibit position={[-1.5, floorY, 0.8]} />
 
         </group>
     );

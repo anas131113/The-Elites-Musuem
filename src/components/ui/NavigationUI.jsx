@@ -280,30 +280,7 @@ const NavigationUI = () => {
                             </svg>
                         )}
                     </button>
-                    {/* Défis Toggle Button - opens the list of every défi panel */}
-                    <button
-                        className={`nav-btn defis-btn ${isDefisMenuOpen ? 'open' : ''}`}
-                        onClick={() => { setIsDefisMenuOpen(!isDefisMenuOpen); setIsAudioMenuOpen(false); }}
-                        aria-label="Défis"
-                        aria-expanded={isDefisMenuOpen}
-                    >
-                        <svg viewBox="0 0 24 24" className="icon-defis" aria-hidden="true">
-                            <path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z" fill="none" strokeWidth="2" strokeLinejoin="round" />
-                        </svg>
-                    </button>
-                    {/* Achievements Toggle Button */}
-                    <button
-                        className={`nav-btn achievements-btn ${isAchievementsOpen ? 'open' : ''}`}
-                        onClick={() => setIsAchievementsOpen(!isAchievementsOpen)}
-                        aria-label="Succès"
-                        aria-expanded={isAchievementsOpen}
-                    >
-                        <svg viewBox="0 0 24 24" className="icon-trophy">
-                            <path d="M8 21h8M12 17v4M7 4h10M5 4h14v5a7 7 0 0 1-7 7 7 7 0 0 1-7-7z" fill="none" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                            <path d="M5 9H3V6h2" fill="none" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                            <path d="M19 9h2V6h-2" fill="none" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                        </svg>
-                    </button>
+                    {/* ★ (défis) and 🏆 (achievements) buttons removed: every défi has its door or kiosk; achievement popups still show */}
                 </div>
             )}
 

@@ -1,16 +1,14 @@
 import { useMemo, memo } from 'react';
-import { Text } from '@react-three/drei';
-import * as THREE from 'three';
 
 import CorridorWalls from './CorridorWalls';
 import DoorSection from './DoorSection';
 import DataDetectiveSign from '../../DataDetective/DataDetectiveSign';
 import DataDetectiveGlue from './DataDetectiveGlue';
+import CyberClueScreen from './CyberClueScreen';
 import SegmentDoors from './SegmentDoors';
 // Avatar (original owner's drawn character) is no longer shown: see docs/CREDITS.md
-import HeroText from './HeroText';
-import Doodles from './Doodles';
-import CorridorDecorations from './CorridorDecorations';
+import { GalleryPlaque } from '../future/GrandGallery';
+import { CorridorShowcases } from '../future/Exhibits';
 
 /**
  * CorridorSegment Component
@@ -118,28 +116,9 @@ const CorridorSegment = ({
                 zClip={zClip}
             />
 
-            {/* === WELCOME AREA (Start of segment) - MOVED CLOSER === */}
-            <group position={[0, 0, zOffset - 2]}>
-                {/* Hero title "THE ELITES MUSEUM" - centered */}
-                <HeroText position={[0, -0.1, -0.5]} />
-
-                {/* Avatar removed (original owner's character); HeroText is now fully visible */}
-
-
-                {/* Doodles around avatar */}
-                <Doodles />
-
-                {/* Segment number (debug - can remove later) */}
-                <Text
-                    position={[1.7, 1.4, 0.3]}
-                    fontSize={0.12}
-                    color="#ccc"
-                    anchorX="center"
-                >
-                    #{segmentIndex}
-                </Text>
-            </group>
-
+            {zOffset - 5 <= zClip && (
+                <GalleryPlaque at={[0,2.43,zOffset-5]} z={zOffset} />
+            )}
             {/* === DOOR SECTIONS (wall + door + label as one unit) === */}
             {/* Hidden during entrance animation for segment -1 */}
             {!hideSegmentDoors && doors.map((door) => (
@@ -170,14 +149,12 @@ const CorridorSegment = ({
             {/* === LIGHTING === */}
             {/* pointLight removed for optimization as it didn't affect visuals significantly */}
 
-            <CorridorDecorations
-                segmentLength={SEGMENT_LENGTH}
-                zOffset={zOffset}
-                corridorWidth={WALL_X_OUTER * 2}
-                corridorHeight={3.5}
-                zClip={zClip}
-                setCameraOverride={setCameraOverride}
-            />
+            <CorridorShowcases start={zOffset} clip={zClip}/>
+
+            {/* Cyber Escape clue: right wall, before the SALLE CYBER door (door at zOffset - 60) */}
+            {zOffset - 51 <= zClip && (
+                <CyberClueScreen position={[3.4, 1.55, zOffset - 51]} rotation={[0, -Math.PI / 2, 0]} />
+            )}
 
             {/* === SEGMENT END DOORS (hidden during entrance) === */}
             {!hideSegmentDoors && (
