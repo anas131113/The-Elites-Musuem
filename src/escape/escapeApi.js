@@ -4,10 +4,13 @@
  * token kept in THIS module's memory only: a page refresh drops it, so the
  * next answer starts a new run from zero (POST /api/escape/start).
  */
+import { watch } from '../museumWatch/monitor';
+
 let runToken = null;
+const telemetry = { component: 'escape-api', correlate: true, timeout: 15000 };
 
 async function startRun() {
-    const res = await fetch('/api/escape/start', { method: 'POST', headers: { Accept: 'application/json' } });
+    const res = await watch.fetch('/api/escape/start', { method: 'POST', headers: { Accept: 'application/json' } }, telemetry);
     const data = await res.json().catch(() => null);
     if (!res.ok || !data?.token) throw Object.assign(new Error('start'), { status: res.status });
     runToken = data.token;
@@ -17,11 +20,11 @@ export async function submitAnswer(puzzle, answer) {
     let res;
     try {
         if (!runToken) await startRun();
-        res = await fetch('/api/escape/submit', {
+        res = await watch.fetch('/api/escape/submit', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'X-Escape-Run': runToken },
             body: JSON.stringify({ puzzle, answer }),
-        });
+        }, telemetry);
     } catch (err) {
         if (err?.status) return { error: err.status === 404 || err.status === 503 ? 'offline' : 'server', status: err.status };
         return { error: 'network' };

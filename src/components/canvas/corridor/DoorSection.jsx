@@ -147,6 +147,7 @@ const DoorSection = ({
 
     // Displayed sign text (museum names). Font shrinks so the longest line fits the 1.3-wide sign.
     const signLines = ROOMS[doorId]?.signLines || [];
+    const signSubtitle = ROOMS[doorId]?.signSubtitle || ''; // small line under a 1-line name
     // SALLE CYBER (room id 'contact') is locked until the keypad code is found
     const isCyber = doorId === 'contact';
     const cyberUnlocked = useEscape((s) => s.cyberUnlocked);
@@ -431,8 +432,6 @@ const DoorSection = ({
         // A camera move is already playing (door animation): never start a second one
         if (!isTeleport && gsap.isTweening(camera.position)) return;
         if (isAnimating || defiBusyRef.current) return;
-        // LA FRISE DU TEMPS → Data Detective: their kiosk's own entry (flight to the kiosk), no door animation
-        if (getDefiLink(doorId)?.kiosk) { goToDefi(doorId); return; }
 
         // Locked SALLE CYBER: the door doesn't open; the padlock shakes and,
         // once the camera is aligned, the keypad appears (openKeypadRef)
@@ -1327,6 +1326,18 @@ const DoorSection = ({
                                         {line}
                                     </Text>
                                 ))}
+                                {signSubtitle && (
+                                    <Text
+                                        font="/fonts/CabinSketch-Regular.ttf"
+                                        fontSize={signFontSize * 0.42}
+                                        {...inkText(roomColor)}
+                                        anchorX="center"
+                                        anchorY="top"
+                                        position={[0, -signFontSize * 0.55, 0]}
+                                    >
+                                        {signSubtitle}
+                                    </Text>
+                                )}
                             </group>
                         )}
                     </group>

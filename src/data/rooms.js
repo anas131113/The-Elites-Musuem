@@ -25,9 +25,10 @@ export const ROOMS = {
     },
     about: {
         id: 'about',
-        name: 'La Frise du Temps',
-        signLines: ['LA FRISE', 'DU TEMPS'],
-        description: 'Un vol à travers 40 ans de découvertes, de 2006 à 2046.',
+        name: 'Museum Watch',
+        signLines: ['MUSEUM WATCH'],
+        signSubtitle: 'Salle de contrôle · logs',
+        description: 'La salle de contrôle : les erreurs du musée en direct.',
         path: '/about',
     },
     contact: {

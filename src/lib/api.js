@@ -13,6 +13,7 @@
  * SHARED FILE: tell the team before changing it.
  */
 import { logError } from './logger';
+import { watch } from '../museumWatch/monitor';
 
 const API_BASE = '/api';
 
@@ -25,7 +26,7 @@ export async function apiFetch(path, { method = 'GET', body, headers = {}, signa
     const requestId = newRequestId();
     const url = `${API_BASE}${path.startsWith('/') ? path : `/${path}`}`;
     try {
-        const res = await fetch(url, {
+        const res = await watch.fetch(url, {
             method,
             signal,
             headers: {
@@ -34,7 +35,7 @@ export async function apiFetch(path, { method = 'GET', body, headers = {}, signa
                 ...headers,
             },
             body: body !== undefined ? JSON.stringify(body) : undefined,
-        });
+        }, { component:'museum-api', timeout:15000 });
         const text = await res.text();
         let data = null;
         try { data = text ? JSON.parse(text) : null; } catch { data = text; }

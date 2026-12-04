@@ -13,6 +13,8 @@ import { redactPersonalData } from '../../_lib/privacy.js';
 import { runPipeline, MIN_CHARS, MAX_CHARS } from '../../_lib/docagent.js';
 import { buildResult } from '../../../apps/docagent/src/rooms/docagent/agents/agentClient.js';
 
+import { reportMuseumFailure } from '../_middleware.js';
+
 const COMPONENT = 'docagent';
 const RATE = { max: 5, windowMs: 60_000 };
 const hits = new Map(); // ip -> timestamps (best effort, per isolate)
@@ -30,7 +32,8 @@ function rateLimited(ip, now = Date.now()) {
     return 0;
 }
 
-export async function onRequestPost({ request, env }) {
+export async function onRequestPost(context) {
+    const { request, env } = context;
     const requestId = getRequestId(request);
     const body = await readJson(request);
     const text = typeof body?.text === 'string' ? body.text : '';
@@ -67,6 +70,7 @@ export async function onRequestPost({ request, env }) {
                 log: (d) => logError({ component: COMPONENT, requestId, message: `AI call failed (${d.kind})`, details: d }),
             });
             if (ai.enabled && aiFailures.length) {
+                reportMuseumFailure(context, requestId, undefined, 'upstream');
                 logWarn({ component: COMPONENT, requestId, message: 'some agents fell back to local rules', details: { aiUsed, failures: aiFailures.length } });
             }
             const result = buildResult(outputs);
@@ -76,6 +80,7 @@ export async function onRequestPost({ request, env }) {
             });
         } catch (err) {
             logError({ component: COMPONENT, requestId, message: 'pipeline crashed', details: errorDetails(err) });
+            reportMuseumFailure(context, requestId, undefined, 'stream');
             await emit({ type: 'error', message: 'Les agents ont rencontré une erreur. Réessayez dans un instant.' }).catch(() => {});
         } finally {
             await writer.close().catch(() => {});

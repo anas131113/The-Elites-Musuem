@@ -29,6 +29,8 @@ import EscapeFade from './components/ui/EscapeFade';
 import { goToDefi } from './lib/defiNavigation';
 import { useDefiOverlay } from './lib/defiOverlay';
 import DefiOverlay from './components/ui/DefiOverlay';
+import { WatchBoundary } from './museumWatch/Boundary';
+import { watch } from './museumWatch/monitor';
 
 // PostHog analytics: OFF unless VITE_POSTHOG_KEY is set (no tracking by default).
 // TODO(consent): before enabling it in production, ask visitors for consent first
@@ -176,6 +178,7 @@ function AppContent() {
         <div className="app">
           {/* Full screen 3D Canvas */}
           <div className="canvas-wrapper">
+            <WatchBoundary collector={watch} source="webgl" component="museum-canvas" fallback={<p role="alert">La vue 3D est indisponible.</p>}>
             <Canvas
               frameloop={defiOverlayOpen ? 'never' : 'always'}
               onCreated={({ gl }) => scopeNightModeTo(gl)} // night mode: museum renderer only
@@ -225,6 +228,7 @@ function AppContent() {
               {tier === TIERS.HIGH && THEME_2046.bloom.enabled && !inObservatory && <NeonPostFX />}
               <DataDetectiveRenderMode />
             </Canvas>
+            </WatchBoundary>
           </div>
 
           {/* Navigation UI - Hamburger, Map, Back, Audio */}

@@ -31,6 +31,10 @@ function serveStaticStartPage() {
   };
 }
 
+// Museum Watch (Logs défi): the team's collector + room talk to "<VITE_MUSEUM_WATCH_URL>/api/...".
+// Default = our same-origin service in functions/api/watch (Cloudflare D1): no extra server.
+process.env.VITE_MUSEUM_WATCH_URL ||= '/api/watch';
+
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [serveStaticStartPage(), react(), viteCompression(), generateSeoHtml()],

@@ -1,0 +1,15 @@
+# Cloudflare Pages config (also used by `npm run dev:api` / `wrangler pages dev`).
+# With this file, Pages takes BINDINGS from here: D1 below. Secrets (ESCAPE_SECRET,
+# GROQ_API_KEY, WATCH_ADMIN_KEY) stay in the dashboard as Secrets / in .dev.vars locally.
+name = "the-elites-museum"
+pages_build_output_dir = "dist"
+compatibility_date = "2025-01-01"
+
+# Museum Watch (Logs défi) storage. Locally: a local SQLite file under .wrangler/ (any id works).
+# Production: `npx wrangler d1 create museum-watch`, paste its database_id here,
+# then `npm run db:migrate:remote` (see docs/MUSEUM_WATCH.md).
+[[d1_databases]]
+binding = "WATCH_DB"
+database_name = "museum-watch"
+database_id = "REPLACE-WITH-THE-D1-DATABASE-ID"
+migrations_dir = "migrations"

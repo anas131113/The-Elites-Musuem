@@ -10,7 +10,9 @@
     "build": "vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "test": "vitest run"
+    "test": "vitest run",
+    "db:migrate:local": "wrangler d1 migrations apply museum-watch --local",
+    "db:migrate:remote": "wrangler d1 migrations apply museum-watch --remote"
   },
   "dependencies": {
     "@gsap/react": "^2.1.2",

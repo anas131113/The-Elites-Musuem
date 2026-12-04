@@ -6,16 +6,16 @@
 export const DEFI_LINKS = {
   chameleon: { room: "SALLE DES INVENTIONS",    url: "", overlay: true }, // gallery door → Caméléon room (src/chameleon) over the museum
   docagent:  { room: "ATELIER DU CONSERVATEUR", url: "", overlay: true }, // studio door → the team's app (apps/docagent) over the museum, see DefiOverlay.jsx
-  detective: { room: "LA FRISE DU TEMPS",       url: "", kiosk: true }, // about door → Data Detective (their kiosk's entry, src/lib/dataDetectiveBridge.js)
+  detective: { room: "DATA DETECTIVE",          url: "", kiosk: true }, // no door: their kiosk in the corridor (+ ★ menu, map) → src/lib/dataDetectiveBridge.js
   escape:    { room: "SALLE CYBER",             url: "" }, // contact door
-  logs:      { room: "ADMIN · LOGS",            url: "" }, // no door, menu only
+  logs:      { room: "MUSEUM WATCH",            url: "", overlay: true }, // about door → their Museum Watch room (src/museumWatch) over the museum
 };
 
 /** Internal door / room id (unchanged from the original project) → défi id. */
 export const ROOM_TO_DEFI = {
   gallery: 'chameleon',
   studio: 'docagent',
-  about: 'detective',
+  about: 'logs',      // door sign MUSEUM WATCH (was La Frise du Temps)
   contact: 'escape',
 };
 

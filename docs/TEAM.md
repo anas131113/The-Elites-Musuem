@@ -13,15 +13,15 @@ escape: { room: "SALLE CYBER", url: "https://escape.example.org" }, // contact d
 
 - URL set → clicking the door opens it, then the visitor goes to that URL (same tab).
 - URL empty → the door opens, a neon "🚧 Salle en préparation, revenez bientôt" appears, the door closes.
-- The ★ menu (top right) and the map use the same file. `/admin/logs` redirects to `logs.url`.
+- The ★ menu (top right) and the map use the same file.
 
 | Défi | Door (room id) | Key in `defiLinks.js` |
 |---|---|---|
 | Description produit Caméléon | Salle des Inventions (`gallery`) | `chameleon` |
 | DocAgent | Atelier du Conservateur (`studio`) | `docagent` |
-| Data Detective | La Frise du Temps (`about`) | `detective` |
+| Data Detective | no door: their kiosk in the corridor (+ ★ menu, map) | `detective` |
 | Cyber Escape | Salle Cyber (`contact`) | `escape` |
-| Logs | no door: ★ menu + `/admin/logs` | `logs` |
+| Museum Watch (Logs) | MUSEUM WATCH (`about`) | `logs` |
 
 ## Run the museum
 
@@ -89,7 +89,7 @@ npm run dev               # http://localhost:5173
   rules + 12 Vitest tests: `npm test`). Jury guide: `DATA_DETECTIVE.md` (repo root).
 - Entry: their kiosk hangs in the corridor (every segment, between Gallery and Studio doors);
   click → camera flight + scan → Observatory; « Quitter » / Échap → back where you stood.
-  The LA FRISE DU TEMPS door, the map and the ★ menu start the same entry
+  No door: the ★ menu and the map link « ◆ DATA DETECTIVE » start the same entry
   (`kiosk: true` in `defiLinks.js`, `src/lib/dataDetectiveBridge.js`: nearest kiosk).
 - Their only change for the museum: `DataDetectiveSign.jsx` answers the `dd:offer` event (8 lines).
 - Our glue: `DataDetectiveGlue.jsx` (their materials skip night mode; no kiosk click while our
@@ -97,5 +97,7 @@ npm run dev               # http://localhost:5173
   no bloom of ours).
 
 ### Logs
-- `/admin/logs` on the museum redirects to `DEFI_LINKS.logs.url` (or shows "en préparation").
-- `src/lib/logger.js` / `functions/api/log.js` are still stubs if you want the museum to report its own errors.
+- Their code, unchanged: `src/museumWatch/` (collector, 3D WatchRoom, boundary). Details: `docs/MUSEUM_WATCH.md` (« Version intégrée »).
+- The MUSEUM WATCH door (`about`), the map and the ★ menu open their room in the overlay; « Return to hallway » goes back to the door.
+- Backend: `functions/api/watch/**` + `functions/_lib/watch.js` on Cloudflare **D1** (`WATCH_DB`, `migrations/`).
+  Run `npm run db:migrate:local` once. Admin: `/admin/logs` with `WATCH_ADMIN_KEY` (server-side only).

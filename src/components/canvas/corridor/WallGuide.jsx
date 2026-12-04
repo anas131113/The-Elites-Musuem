@@ -51,7 +51,7 @@ export const GuideWelcome = (props) => (
 const ROOMS = [
     { id: 'chameleon', name: 'Salle des Inventions', desc: 'les objets du futur' },
     { id: 'docagent', name: 'Atelier du Conservateur', desc: 'l’IA qui écrit les cartels' },
-    { id: 'detective', name: 'La Frise du Temps', desc: 'peut-on faire confiance au classement ?' },
+    { id: 'logs', name: 'Museum Watch', desc: 'les erreurs du musée en direct' },
     { id: 'escape', name: 'Salle Cyber', desc: 'Opération Mémoire Effacée (verrouillée)' },
 ];
 

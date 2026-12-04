@@ -74,7 +74,8 @@ html body {
         text-underline-offset: 4px;
         &.gallery { text-decoration-color: var(--room-chameleon); }
         &.studio { text-decoration-color: var(--room-docagent); }
-        &.about { text-decoration-color: var(--room-detective); }
+        &.about { text-decoration-color: var(--room-logs); }
+        &.detective { text-decoration-color: var(--room-detective); }
         &.contact { text-decoration-color: var(--room-escape); }
     }
     .pin-slot .slot-image {
