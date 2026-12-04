@@ -18,6 +18,8 @@ const cache = {
     error: null,
 };
 
+import { watch } from '../museumWatch/monitor';
+
 let fetchPromise = null;
 const listeners = new Set();
 
@@ -206,6 +208,7 @@ export function loadSanityData() {
             cache.loaded = true;
             cache.loading = false;
         } catch (error) {
+            watch.capture(error, { source: 'api', component: 'sanity-catalogue', type: 'CatalogueLoadError' });
             console.error("Error preloading Sanity data:", error);
             cache.error = error;
             cache.loading = false;

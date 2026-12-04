@@ -43,6 +43,9 @@
   gap: 8px;
 }
 .watch-hud div,
+.watch-room canvas {
+  touch-action: none;
+}
 .watch-controls nav {
   display: flex;
   gap: 7px;
@@ -63,6 +66,8 @@
   top: 20%;
   right: 4%;
   width: min(400px, 92vw);
+  max-height: 66vh;
+  overflow: auto;
   padding: 22px;
   box-shadow: 0 10px 60px #0008;
 }

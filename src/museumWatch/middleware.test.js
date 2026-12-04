@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { onRequest } from '../../functions/api/_middleware';
+import { onRequest, reportMuseumFailure } from '../../functions/api/_middleware';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -44,4 +44,20 @@ it('uses a generic response for uncaught errors', async () => {
   });
   expect(response.status).toBe(500);
   expect(await response.json()).toMatchObject({ error: 'Internal server error' });
+});
+
+it('reports streamed failures without inventing a failed HTTP status', async () => {
+  const send = vi.fn(async () => new Response(null, { status: 202 }));
+  vi.stubGlobal('fetch', send);
+  const requestId = crypto.randomUUID();
+  const waitUntil = vi.fn();
+  reportMuseumFailure({
+    request: new Request('https://museum.test/api/docagent'),
+    env: { WATCH_INGEST_URL: 'https://watch.test', WATCH_SERVER_KEY: 'test-key' },
+    waitUntil,
+  }, requestId, undefined, 'stream');
+  await waitUntil.mock.calls[0][0];
+  const event = JSON.parse(send.mock.calls[0][1].body);
+  expect(event).toMatchObject({ type: 'MuseumStreamError', room: 'studio', requestId });
+  expect(event).not.toHaveProperty('status');
 });

@@ -15,7 +15,7 @@ function roomHealth(data, id) {
   if (id === 'logs' && data.database === 'healthy' && data.service === 'healthy') return 'Healthy';
   return 'Unknown';
 }
-const roomEntries = [...Object.values(ROOMS), { id: 'logs', name: 'Museum Watch 2046' }];
+const roomEntries = Object.values(ROOMS);
 const racks = [-3.7, -2.4, -1.1, 0.2];
 const obstacles = [
   [-5.1, -4.05, -2.75, -1.5],
@@ -29,13 +29,13 @@ const displays = [
     id: 'logs',
     label: 'Logs Explorer',
     position: [-2.8, 1.3, 2.05],
-    description: 'Review captured errors by date, source, room, or severity.',
+    description: 'Recent operational errors from the museum, shown in your local time.'
   },
   {
     id: 'incidents',
     label: 'Incident Diagnostics',
     position: [2.8, 1.3, 2.05],
-    description: 'Review the inferred cause, related events, and incident status.',
+    description: 'Open and critical incidents recorded in the last 24 hours.'
   },
   {
     id: 'map',
@@ -50,10 +50,10 @@ const displays = [
     description: 'Live service availability and SQLite health.',
   },
   {
-    id: 'demo',
-    label: 'Controlled Error Simulator',
+    id: 'alerts',
+    label: 'Recent Alerts',
     position: [-4.4, 1.3, -2.1],
-    description: 'Sign in to trigger and observe an isolated demo failure.',
+    description: 'Recent alerts received by the museum monitoring service.'
   },
 ];
 
@@ -126,8 +126,10 @@ function Navigation({ open, passed, setNear, setActive, onEnter, onArrive, onDis
   const movingIn = useRef(false);
   useEffect(() => {
     const canvas = gl.domElement;
+    let drag = null;
     const keydown = (event) => {
-      if (event.repeat || suspended || event.target.closest?.('button,input,select,textarea,a')) return;
+      if (event.repeat || suspended) return;
+      if (document.pointerLockElement !== canvas && event.target.closest?.('button,input,select,textarea,a')) return;
       const key = event.key.toLowerCase();
       if (['w', 'a', 's', 'd', 'z', 'q', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(key)) {
         event.preventDefault();
@@ -140,12 +142,25 @@ function Navigation({ open, passed, setNear, setActive, onEnter, onArrive, onDis
     };
     const keyup = (event) => keys.current.delete(event.key.toLowerCase());
     const clear = () => keys.current.clear();
-    const look = (event) => {
-      if (document.pointerLockElement !== canvas || suspended) return;
+    const rotate = (x, y) => {
       camera.rotation.order = 'YXZ';
-      camera.rotation.y -= event.movementX * 0.0025;
-      camera.rotation.x = MathUtils.clamp(camera.rotation.x - event.movementY * 0.0025, -1.4, 1.4);
+      camera.rotation.y -= x * 0.0025;
+      camera.rotation.x = MathUtils.clamp(camera.rotation.x - y * 0.0025, -1.4, 1.4);
     };
+    const look = (event) => {
+      if (document.pointerLockElement === canvas && !suspended) rotate(event.movementX, event.movementY);
+    };
+    const startDrag = (event) => {
+      if (suspended || document.pointerLockElement || event.button !== 0) return;
+      drag = { id: event.pointerId, x: event.clientX, y: event.clientY };
+    };
+    const dragLook = (event) => {
+      if (drag?.id !== event.pointerId || document.pointerLockElement || suspended) return;
+      rotate(event.clientX - drag.x, event.clientY - drag.y);
+      drag.x = event.clientX;
+      drag.y = event.clientY;
+    };
+    const stopDrag = () => { drag = null; };
     const lock = () => {
       if (!suspended) Promise.resolve(canvas.requestPointerLock?.()).catch(() => {});
     };
@@ -155,6 +170,11 @@ function Navigation({ open, passed, setNear, setActive, onEnter, onArrive, onDis
     document.addEventListener('mousemove', look);
     document.addEventListener('pointerlockchange', clear);
     canvas.addEventListener('dblclick', lock);
+    canvas.addEventListener('pointerdown', startDrag);
+    window.addEventListener('pointermove', dragLook);
+    window.addEventListener('pointerup', stopDrag);
+    window.addEventListener('pointercancel', stopDrag);
+    window.addEventListener('blur', stopDrag);
     return () => {
       clear();
       window.removeEventListener('keydown', keydown);
@@ -163,6 +183,11 @@ function Navigation({ open, passed, setNear, setActive, onEnter, onArrive, onDis
       document.removeEventListener('mousemove', look);
       document.removeEventListener('pointerlockchange', clear);
       canvas.removeEventListener('dblclick', lock);
+      canvas.removeEventListener('pointerdown', startDrag);
+      window.removeEventListener('pointermove', dragLook);
+      window.removeEventListener('pointerup', stopDrag);
+      window.removeEventListener('pointercancel', stopDrag);
+      window.removeEventListener('blur', stopDrag);
     };
   }, [camera, gl, open, onDisplay, onEnter, suspended]);
   useFrame(({ camera }, delta) => {
@@ -239,6 +264,7 @@ function Desk({ x, title, onDisplay, showLabel }) {
   );
 }
 function OpsScene({
+  doorDemo,
   onMapRoom,
   data,
   open,
@@ -295,7 +321,7 @@ function OpsScene({
       ))}
       <Box at={[0, 2.55, -5.6]} size={[9.7, 2.52, 0.22]} color="#132b43" metal={0.52} />
       {passed && (
-        <Html zIndexRange={[5, 0]} position={[0, 2.55, -5.46]} transform center scale={0.95} pointerEvents="none">
+        <Html zIndexRange={[5, 0]} position={[0, 2.23, -5.46]} transform center scale={0.95} pointerEvents="none">
           <div className="watch-wall">
             <b>GLOBAL MONITORING WALL</b>
             <hr />
@@ -363,12 +389,12 @@ function OpsScene({
         size={[0.6, 0.15, 1.06]}
         color="#bb8253"
         metal={0.6}
-        onClick={() => onDisplay('demo')}
+        onClick={() => onDisplay('alerts')}
       />
       {passed && (
         <Html zIndexRange={[5, 0]} position={[-4.35, 1.7, -2.1]} center>
-          <button className="watch-screen-button" onClick={() => onDisplay('demo')}>
-            SIMULATOR
+          <button className="watch-screen-button" onClick={() => onDisplay('alerts')}>
+            RECENT ALERTS
           </button>
         </Html>
       )}
@@ -400,7 +426,7 @@ function OpsScene({
           </button>
         </Html>
       )}
-      <WatchDoor near={near} open={open} onEnter={onEnter} onOpened={onOpened} />
+      {doorDemo && <WatchDoor near={near} open={open} onEnter={onEnter} onOpened={onOpened} />}
       {[-3.85, 3.85].map((x) => (
         <group key={x}>
           <Box at={[x, 1.58, 4.5]} size={[4.5, 3.16, 0.08]} color="#70a7bd" opacity={0.28} />
@@ -426,9 +452,9 @@ export default function WatchRoom({ onExit, doorDemo = false }) {
   const [data, setData] = useState({
     state: doorDemo ? 'Door demonstration' : watchBase ? 'Loading telemetry…' : 'Monitoring service unavailable',
   });
-  const [open, setOpen] = useState(false);
-  const [passed, setPassed] = useState(false);
-  const [arrived, setArrived] = useState(false);
+  const [open, setOpen] = useState(!doorDemo);
+  const [passed, setPassed] = useState(!doorDemo);
+  const [arrived, setArrived] = useState(!doorDemo);
   const [near, setNear] = useState(true);
   const [active, setActive] = useState(null);
   const [panel, setPanel] = useState(null);
@@ -487,16 +513,17 @@ export default function WatchRoom({ onExit, doorDemo = false }) {
         collector={watch}
         source="webgl"
         component="watch-canvas"
-        fallback={<p className="watch-unavailable">3D view unavailable. The dashboard remains accessible.</p>}
+        fallback={<p className="watch-unavailable">3D view unavailable. Open Logs Explorer below to read recent alerts.</p>}
       >
         <Canvas
-          camera={{ position: [0, 1.62, 7.75], fov: 64 }}
+          camera={{ position: [0, 1.62, doorDemo ? 7.75 : 3.75], fov: 64 }}
           dpr={[1, 1.5]}
           onCreated={({ gl }) => {
             canvas.current = gl.domElement;
           }}
         >
           <OpsScene
+            doorDemo={doorDemo}
             onMapRoom={(id) => {
               setRoom(id);
               show('map');
@@ -518,8 +545,7 @@ export default function WatchRoom({ onExit, doorDemo = false }) {
       <header className="watch-hud">
         <strong>Museum Watch 2046</strong>
         <div>
-          <a href={watchBase || '/admin/logs'}>Admin dashboard</a>
-          <button onClick={onExit}>Exit room</button>
+          <button onClick={onExit}>Return to hallway</button>
         </div>
       </header>
       <div className="watch-controls">
@@ -527,7 +553,10 @@ export default function WatchRoom({ onExit, doorDemo = false }) {
         {arrived && (
           <button
             disabled={locked}
-            onClick={() => Promise.resolve(canvas.current?.requestPointerLock?.()).catch(() => {})}
+            onClick={(event) => {
+              event.currentTarget.blur();
+              Promise.resolve(canvas.current?.requestPointerLock?.()).catch(() => {});
+            }}
           >
             {locked ? 'Mouse look active' : 'Enable mouse look'}
           </button>
@@ -535,7 +564,7 @@ export default function WatchRoom({ onExit, doorDemo = false }) {
         {active && (
           <button onClick={() => show(active)}>{displays.find(({ id }) => id === active).label} · E</button>
         )}
-        <span>WASD / ZQSD / arrows · Esc releases mouse</span>
+        <span>{locked ? 'WASD / ZQSD / arrows · Esc releases mouse' : 'Drag the scene to look · WASD / ZQSD / arrows'}</span>
         <nav aria-label="Installations">
           {displays.map(({ id, label }) => (
             <button key={id} onClick={() => show(id)}>
@@ -586,15 +615,21 @@ export default function WatchRoom({ onExit, doorDemo = false }) {
               SQLite · {data.database ?? 'Unknown'}
             </p>
           )}
-          {['logs', 'incidents', 'demo'].includes(panel) && (
-            <a
-              target="_blank"
-              rel="noopener"
-              href={(watchBase || '/admin/logs') + (watchBase ? '?view=' + panel : '')}
-            >
-              Open authenticated {selected.label.toLowerCase()}
-            </a>
+          {['logs', 'alerts'].includes(panel) && (
+            data.state !== 'live' ? <p role="status">{data.state}</p> : data.latest.length ? (
+              <ul className="watch-alerts">
+                {data.latest.map((event, index) => (
+                  <li key={event.timestamp + index}>
+                    <strong className={'watch-status ' + event.severity}>{event.severity}</strong>
+                    {' · '}{ROOMS[event.room]?.name ?? 'Museum'}{' · '}{event.category ?? 'Application error'}
+                    <br /><time dateTime={event.timestamp}>{new Date(event.timestamp).toLocaleString()}</time>
+                  </li>
+                ))}
+              </ul>
+            ) : <p>No operational errors recorded in the last 24 hours.</p>
           )}
+          {panel === 'incidents' && <p role="status">{data.state === 'live' ?
+            data.open + ' open incidents · ' + data.critical + ' critical' : data.state}</p>}
         </div>
       )}
     </section>

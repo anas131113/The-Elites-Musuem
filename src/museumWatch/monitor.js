@@ -1,6 +1,8 @@
 import { DefaultLoadingManager } from 'three';
 import { installCollector } from './collector';
 import { ROOMS } from '../data/rooms';
+import { getEscape } from '../escape/escapeStore';
+import { dd } from '../components/DataDetective/store';
 
 export const watchBase = import.meta.env.VITE_MUSEUM_WATCH_URL?.replace(/\/$/, '');
 export let room = 'unknown';
@@ -9,8 +11,12 @@ export function setWatchRoom(value) {
 }
 export const watch = installCollector({
   base: watchBase || undefined,
-  getRoom: () =>
-    room !== 'unknown' ? room : Object.values(ROOMS).find((entry) => entry.path === location.pathname)?.id,
+  getRoom: () => {
+    if (room !== 'unknown' && room !== 'corridor') return room;
+    if (getEscape().inRoom) return 'contact';
+    if (dd.get().inRoom) return 'about';
+    return Object.values(ROOMS).find((entry) => entry.path === location.pathname)?.id ?? room;
+  },
   environment: import.meta.env.MODE,
   version: import.meta.env.VITE_MUSEUM_VERSION,
 });
