@@ -1,5 +1,7 @@
 import { Component, Suspense, lazy, useEffect, useRef } from 'react';
 import { useDefiOverlay, closeDefiOverlay } from '../../lib/defiOverlay';
+import { watch, setWatchRoom } from '../../museumWatch/monitor';
+const WatchRoom = lazy(() => import('../../museumWatch/WatchRoom'));
 
 /**
  * Full-screen layer over the museum for défi apps that run inside it.
@@ -14,7 +16,10 @@ const ChameleonRoom = lazy(() => import('./ChameleonRoom'));
 class DefiErrorBoundary extends Component {
     state = { error: null };
     static getDerivedStateFromError(error) { return { error }; }
-    componentDidCatch(error) { console.error('[défi overlay]', error); }
+    componentDidCatch(error) {
+        watch.capture(error, { source:'react', component:this.props.component ?? 'defi-overlay', severity:'critical', type:'ReactRenderError' });
+        console.error('[défi overlay]', error);
+    }
     render() {
         if (!this.state.error) return this.props.children;
         return (
@@ -37,6 +42,15 @@ const DefiOverlay = () => {
     const ref = useRef(null);
     // Focus the layer so keys go to it (not to the museum's window shortcuts)
     useEffect(() => { if (open) ref.current?.focus(); }, [open]);
+    useEffect(() => {
+        if (open) setWatchRoom({ logs:'logs',chameleon:'gallery',docagent:'studio' }[open]);
+        return () => { if (open) setWatchRoom(); };
+    }, [open]);
+    if (open === 'logs') {
+        return <DefiErrorBoundary onExit={closeDefiOverlay} component="museum-watch-room">
+            <Suspense fallback={<p role="status">Loading Museum Watch…</p>}><WatchRoom onExit={closeDefiOverlay} /></Suspense>
+        </DefiErrorBoundary>;
+    }
     if (open === 'chameleon') {
         // Their room listens to keys / wheel on window itself: nothing is stopped here;
         // the museum's own input is off while it's open (Experience.jsx: scrollEnabled).

@@ -1,74 +1,62 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-
-// The 3D rooms were retired (src/_unused/rooms/). This component now only
-// pre-compiles the entrance + corridor shaders, then signals the scene is ready.
 import { isSanityDataLoaded } from '../../../data/museumData';
+import { watch } from '../../../museumWatch/monitor';
 
-/**
- * RoomWarmup Component
- * 
- * Mounts all 4 rooms off-screen during the preloader phase to force
- * shader compilation and texture upload to GPU. After a few frames,
- * it unmounts the rooms to free memory. This ensures the first room
- * entry has zero shader compilation stutter.
- * 
- * Positioned 500 units below the scene so nothing is visible.
- * Audio components won't be audible at this distance.
- */
+// The entrance and corridor can render even when shader precompilation fails.
 const RoomWarmup = ({ onWarmupComplete, isLowTier }) => {
-    const [isDone, setIsDone] = useState(false);
     const frameCount = useRef(0);
-    const completeFired = useRef(false);
+    const started = useRef(false);
+    const deadline = useRef();
+    const frame = useRef();
     const { gl, scene, camera } = useThree();
 
-    // Wait for rooms to render a few frames, then compile and unmount
-    const warmupStart = useRef(performance.now());
+    useEffect(() => () => {
+        clearTimeout(deadline.current);
+        cancelAnimationFrame(frame.current);
+    }, []);
 
     useFrame(() => {
-        if (isDone || completeFired.current) return;
-
-        // Wait until Sanity data is loaded before starting warmup
-        if (!isSanityDataLoaded()) return;
-
+        if (started.current || !isSanityDataLoaded()) return;
         frameCount.current++;
+        if (frameCount.current < (isLowTier ? 1 : 3)) return;
+        started.current = true;
 
-        // For low tier, we skip warmup, but still wait 1 frame for entrance to mount
-        const targetFrames = isLowTier ? 1 : 3;
+        let finished = false;
+        const finish = () => {
+            if (finished) return;
+            finished = true;
+            clearTimeout(deadline.current);
+            frame.current = requestAnimationFrame(() => onWarmupComplete?.());
+        };
+        const report = (error, type) => watch.capture(error, {
+            source: 'webgl', component: 'shader-warmup', type, severity: 'warning',
+        });
 
-        if (frameCount.current >= targetFrames) {
-            completeFired.current = true;
+        if (isLowTier) {
+            finish();
+            return;
+        }
 
-            const finishWarmup = () => {
-                const warmupDuration = ((performance.now() - warmupStart.current) / 1000).toFixed(2);
-                // console.info(`🔥 GPU/Shader Warmup Complete: ${warmupDuration}s ${isLowTier ? '(Bypassed for LOW tier)' : ''}`);
-                
-                requestAnimationFrame(() => {
-                    setIsDone(true);
-                    onWarmupComplete?.();
-                });
-            };
-
-            // On low tier, bypass intense gl.compileAsync to save memory and avoid Context Lost
-            if (isLowTier) {
-                finishWarmup();
-                return;
-            }
-
-            // Force compile all shaders in the scene (including warm-up rooms)
-            // Use 2026 compileAsync to avoid blocking the main thread!
+        // A driver callback can throw outside the compileAsync promise and leave
+        // it pending. Finish loading if compilation stops making progress.
+        deadline.current = setTimeout(() => {
+            report(undefined, 'ShaderWarmupTimeout');
+            finish();
+        }, 3500);
+        try {
             if (gl.compileAsync) {
-                gl.compileAsync(scene, camera, scene)
-                    .then(finishWarmup)
-                    .catch((err) => {
-                        console.error('Async compilation failed, falling back to sync', err);
-                        gl.compile(scene, camera);
-                        finishWarmup();
-                    });
+                gl.compileAsync(scene, camera, scene).then(finish, (error) => {
+                    report(error, 'ShaderWarmupError');
+                    finish();
+                });
             } else {
                 gl.compile(scene, camera);
-                finishWarmup();
+                finish();
             }
+        } catch (error) {
+            report(error, 'ShaderWarmupError');
+            finish();
         }
     });
 
