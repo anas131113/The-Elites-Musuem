@@ -1,24 +1,49 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { COUNTER_FROM_CHARS, EXAMPLE_TEXT, MAX_TEXT_CHARS, MIN_TEXT_CHARS } from '../constants.js';
+import { COUNTER_FROM_CHARS, MAX_TEXT_CHARS, MIN_TEXT_CHARS } from '../constants.js';
 import { PHASE, canAnalyze } from '../state/roomMachine.js';
 import { AGENT_BY_ID } from '../agents/agentDefs.js';
 import { SUGGESTION_TYPES, acceptedReplacement, buildFinalText, countLabel } from '../agents/suggestions.js';
 import { readTextFile } from './readTextFile.js';
+import { correctedName, downloadText } from './download.js';
+import { ICONS } from './icons.jsx';
 import styles from './room.module.css';
 
 const STATUS_LABEL = { accepted: 'acceptée', rejected: 'refusée' };
 
-/** Splits the submitted text into plain runs and suggestion marks. */
+const WORD_END = /[\p{L}\p{N}'’-]+$/u;
+const WORD_START = /^[\p{L}\p{N}'’-]+/u;
+
+/**
+ * Splits the submitted text into plain runs and suggestion marks. A mark
+ * takes in the rest of its word (`before` / `after`, e.g. « l' » + « énergie »)
+ * so the highlight covers the whole word and the line never breaks inside it.
+ */
 function segment(text, suggestions) {
   const out = [];
   let cursor = 0;
   for (const s of suggestions) {
     if (s.start < cursor) continue;
     if (s.start > cursor) out.push({ text: text.slice(cursor, s.start) });
-    out.push({ suggestion: s });
+    out.push({ suggestion: s, before: '', after: '' });
     cursor = s.end;
   }
   if (cursor < text.length) out.push({ text: text.slice(cursor) });
+  out.forEach((seg, i) => {
+    const s = seg.suggestion;
+    if (!s?.original) return;
+    const prev = out[i - 1];
+    const next = out[i + 1];
+    const m1 = !/^\s/u.test(s.original) && prev?.text?.match(WORD_END);
+    if (m1) {
+      seg.before = m1[0];
+      prev.text = prev.text.slice(0, -m1[0].length);
+    }
+    const m2 = !/\s$/u.test(s.original) && next?.text?.match(WORD_START);
+    if (m2) {
+      seg.after = m2[0];
+      next.text = next.text.slice(m2[0].length);
+    }
+  });
   return out;
 }
 
@@ -128,14 +153,18 @@ function Bubble({ suggestion: s, decision, position, onDecide, onClose }) {
 
 /**
  * The document, centred in the room: a real text the visitor edits, then
- * reviews with the agents' suggestions inline.
+ * reviews with the agents' suggestions inline. The visitor folds / unfolds
+ * it with the chevron (`collapsed`, kept by the Overlay); its content stays
+ * mounted, so folding never loses anything.
  */
-export function DocumentPanel({ state, dispatch, focusRequest }) {
-  const { phase, text, submitted, suggestions, decisions, past, future, error, notice } = state;
-  const editing = phase === PHASE.EDITING;
+export function DocumentPanel({ state, dispatch, focusRequest, collapsed = false, onToggle }) {
+  const { phase, text, submitted, suggestions, decisions, past, future, error, notice, fileName, downloaded } = state;
+  const choosing = phase === PHASE.EDITING && state.entry === 'choose';
+  const editing = phase === PHASE.EDITING && !choosing;
   const review = phase === PHASE.REVIEW;
   const fieldId = useId();
   const statusId = useId();
+  const contentId = useId();
   const fileRef = useRef(null);
   const areaRef = useRef(null);
   const bodyRef = useRef(null);
@@ -146,6 +175,11 @@ export function DocumentPanel({ state, dispatch, focusRequest }) {
   useEffect(() => {
     if (focusRequest && editing) areaRef.current?.focus({ preventScroll: true });
   }, [focusRequest, editing]);
+
+  // « Écrire un texte » or back from the review: straight into the field.
+  useEffect(() => {
+    if (editing) areaRef.current?.focus({ preventScroll: true });
+  }, [editing]);
 
   useEffect(() => {
     if (!review) {
@@ -201,20 +235,32 @@ export function DocumentPanel({ state, dispatch, focusRequest }) {
       dispatch({
         type: 'SET_TEXT',
         text: content,
+        fileName: file.name,
         notice: truncated ? `Le fichier dépasse ${MAX_TEXT_CHARS} caractères : seul le début a été importé.` : `« ${file.name} » importé.`,
       });
     } catch (err) {
-      dispatch({ type: 'SET_TEXT', text, notice: err.message });
+      dispatch({ type: 'NOTICE', notice: err.message });
     }
+  };
+
+  const pending = suggestions.filter((x) => !decisions[x.id]).length;
+  const save = () => {
+    downloadText(final, correctedName(fileName));
+    dispatch({ type: 'DOWNLOADED' });
   };
 
   const n = text.trim().length;
   const ready = canAnalyze(text);
-  const status = review ? countLabel(suggestions, decisions) : phase === PHASE.ANALYZING ? 'Analyse en cours…' : null;
+  const status = review
+    ? downloaded
+      ? `Fichier « ${correctedName(fileName)} » téléchargé`
+      : countLabel(suggestions, decisions)
+    : null;
 
   return (
     <section
       className={styles.doc}
+      data-collapsed={collapsed || undefined}
       aria-label="Document"
       aria-busy={phase === PHASE.ANALYZING}
       onKeyDown={(e) => {
@@ -230,8 +276,21 @@ export function DocumentPanel({ state, dispatch, focusRequest }) {
     >
       <header className={styles.docHeader}>
         <label htmlFor={editing ? fieldId : undefined} className={styles.docTitle}>
-          {editing ? 'Votre texte' : showFinal ? 'Version finale' : 'Suggestions dans le texte'}
+          {choosing ? 'Que voulez-vous corriger ?' : editing ? 'Votre texte' : showFinal ? 'Texte corrigé' : 'Corrections proposées'}
         </label>
+        {onToggle && (
+          <button
+            type="button"
+            className={styles.collapseToggle}
+            aria-expanded={!collapsed}
+            aria-controls={contentId}
+            aria-label={collapsed ? 'Déplier le cadre' : 'Replier le cadre'}
+            title={collapsed ? 'Déplier' : 'Replier'}
+            onClick={onToggle}
+          >
+            {ICONS.chevron}
+          </button>
+        )}
         {status && (
           <p id={statusId} className={styles.docStatus} aria-live="polite">
             {phase === PHASE.ANALYZING && <span className={styles.spinner} aria-hidden="true" />}
@@ -245,8 +304,22 @@ export function DocumentPanel({ state, dispatch, focusRequest }) {
         )}
       </header>
 
+      <div id={contentId} className={styles.docContent}>
       <div ref={bodyRef} className={styles.docBody}>
-        {editing ? (
+        {choosing ? (
+          <div className={styles.choice}>
+            <button type="button" className={styles.choiceCard} onClick={() => fileRef.current?.click()}>
+              <span className={styles.choiceIcon} aria-hidden="true">📄</span>
+              <span className={styles.choiceLabel}>Importer un document</span>
+              <span className={styles.choiceHint}>Fichier .txt ou .md</span>
+            </button>
+            <button type="button" className={styles.choiceCard} onClick={() => dispatch({ type: 'START_WRITING' })}>
+              <span className={styles.choiceIcon} aria-hidden="true">✍️</span>
+              <span className={styles.choiceLabel}>Écrire un texte</span>
+              <span className={styles.choiceHint}>Tapez ou collez votre texte</span>
+            </button>
+          </div>
+        ) : editing ? (
           <textarea
             ref={areaRef}
             id={fieldId}
@@ -284,7 +357,9 @@ export function DocumentPanel({ state, dispatch, focusRequest }) {
                   disabled={!review}
                   onClick={(e) => (open?.id === s.id ? closeBubble(false) : openBubble(s.id, e.currentTarget))}
                 >
-                  {shown || ' '}
+                  {seg.before}
+                  {shown ||' '}
+                  {seg.after}
                   {!d && (
                     <sup className={styles.markIcon} aria-hidden="true">
                       {t.icon}
@@ -312,18 +387,18 @@ export function DocumentPanel({ state, dispatch, focusRequest }) {
         </p>
       )}
 
+      <input ref={fileRef} type="file" accept=".txt,.md,text/plain,text/markdown" hidden onChange={onImport} />
+
+      {!choosing && (
       <footer className={styles.docActions}>
         {editing && (
           <>
-            <input ref={fileRef} type="file" accept=".txt,.md,text/plain,text/markdown" hidden onChange={onImport} />
+            <button type="button" className={styles.ghost} onClick={() => dispatch({ type: 'BACK_TO_CHOICE' })}>
+              ← Retour
+            </button>
             <button type="button" className={styles.ghost} onClick={() => fileRef.current?.click()}>
               Importer un fichier
             </button>
-            {text !== EXAMPLE_TEXT && (
-              <button type="button" className={styles.link} onClick={() => dispatch({ type: 'SET_TEXT', text: EXAMPLE_TEXT })}>
-                Remettre l’exemple
-              </button>
-            )}
             <span className={styles.spacer} />
             {!ready && n < MIN_TEXT_CHARS && (
               <span className={styles.docHint}>{n === 0 ? 'Collez ou écrivez un texte' : `Encore ${MIN_TEXT_CHARS - n} caractères`}</span>
@@ -350,21 +425,33 @@ export function DocumentPanel({ state, dispatch, focusRequest }) {
               ↷
             </button>
             <button type="button" className={styles.ghost} aria-pressed={showFinal} onClick={() => setShowFinal((v) => !v)}>
-              Version finale
+              {showFinal ? 'Voir les corrections' : 'Voir le texte corrigé'}
             </button>
             <span className={styles.spacer} />
-            <button type="button" className={styles.ghost} onClick={() => dispatch({ type: 'DECIDE_ALL', status: 'rejected' })}>
-              Tout refuser
-            </button>
-            <button type="button" className={styles.primary} onClick={() => dispatch({ type: 'DECIDE_ALL', status: 'accepted' })}>
-              Tout accepter
-            </button>
-            <button type="button" className={styles.ghost} onClick={() => dispatch({ type: 'EDIT', text: final })}>
-              Modifier le texte
-            </button>
+            {pending > 0 ? (
+              <>
+                <button type="button" className={styles.ghost} onClick={() => dispatch({ type: 'DECIDE_ALL', status: 'rejected' })}>
+                  Tout refuser
+                </button>
+                <button type="button" className={styles.primary} onClick={() => dispatch({ type: 'DECIDE_ALL', status: 'accepted' })}>
+                  Tout accepter
+                </button>
+              </>
+            ) : (
+              <>
+                <button type="button" className={downloaded ? styles.primary : styles.ghost} onClick={() => dispatch({ type: 'NEW_TEXT' })}>
+                  Corriger un autre texte
+                </button>
+                <button type="button" className={downloaded ? styles.ghost : styles.primary} onClick={save}>
+                  Télécharger le texte corrigé
+                </button>
+              </>
+            )}
           </>
         )}
       </footer>
+      )}
+      </div>
     </section>
   );
 }

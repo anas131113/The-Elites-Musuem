@@ -5,42 +5,36 @@ import { PHASE, createInitialState, roomReducer } from './state/roomMachine.js';
 import { PHASE as SHEET } from './scene/sheetPhases.js';
 import { useReducedMotion } from './hooks/useReducedMotion.js';
 import { useQualityTier } from './hooks/useQualityTier.js';
-import { useStationDemo } from './hooks/useStationDemo.js';
-import { useRoomKeys } from './hooks/useRoomKeys.js';
 import { RoomEnvironment } from './scene/RoomEnvironment.jsx';
 import { Hall } from './scene/Hall.jsx';
 import { Orb } from './scene/Orb.jsx';
 import { TextParticles } from './scene/TextParticles.jsx';
 import { SortBoxes } from './scene/SortBoxes.jsx';
-import { GlassCard } from './scene/GlassCard.jsx';
 import { Paper } from './scene/Paper.jsx';
 import { CameraRig } from './scene/CameraRig.jsx';
 import { PanelPortal } from './ui/PanelPortal.jsx';
 import { Overlay } from './ui/Overlay.jsx';
-import { EXAMPLE_TEXT, TEXT_LAYOUT, TIMINGS } from './constants.js';
-import { NAV_ORDER, STATIONS, STATION_BY_ID, viewFor } from './layout.js';
+import { TEXT_LAYOUT, TIMINGS } from './constants.js';
+import { STATION_BY_ID, viewFor } from './layout.js';
 import { createHttpClient, createMockClient } from './agents/agentClient.js';
 import { AGENT_BY_ID, AGENT_STATUS, deriveAgentStates } from './agents/agentDefs.js';
 import { useAnalysis } from './agents/useAnalysis.js';
 import { doneHeadline, workingHeadline } from './agents/headlines.js';
-import { exampleOutputs } from './agents/demo.js';
-import { buildFiche } from './agents/fiche.js';
-import { countLabel } from './agents/suggestions.js';
+import { buildFinalText, countLabel } from './agents/suggestions.js';
 
 const DEFAULT_BOX = { left: -1.3, right: 1.3, top: TEXT_LAYOUT.top, bottom: -0.4, lineHeight: 0.13, lines: 6 };
-const CARD_LOCAL = [0, 0.22, 0.25]; // the « Résume » demo card, in the sheet's space
 const _q = new THREE.Quaternion();
 const _up = new THREE.Vector3(0, 1, 0);
 
-/** The demo sheet glides to the current station (interruptible); hidden at the centre. */
-function SheetRig({ view, reducedMotion, children }) {
+/** The 3D sheet glides from station to station (interruptible). */
+function SheetRig({ view, visible, reducedMotion, children }) {
   const ref = useRef(null);
   const ready = useRef(false);
   const target = useMemo(() => new THREE.Vector3(), []);
   useFrame((_, delta) => {
     const g = ref.current;
     if (!g) return;
-    g.visible = view !== 'center'; // at the centre, the DOM document takes over
+    g.visible = visible;
     const anchor = viewFor(view).sheet;
     target.fromArray(anchor.position);
     _q.setFromAxisAngle(_up, anchor.rotationY);
@@ -57,19 +51,31 @@ function SheetRig({ view, reducedMotion, children }) {
   return <group ref={ref}>{children}</group>;
 }
 
+/** Sheet animation phase for each step of the journey. */
+function useSheetPhase(phase) {
+  const [sheet, setSheet] = useState(SHEET.IDLE);
+  useEffect(() => {
+    if (phase === PHASE.ANALYZING) setSheet(SHEET.ABSORBING);
+    else if (phase === PHASE.FINISHING) setSheet(SHEET.RECOMPOSING);
+    else setSheet(SHEET.IDLE);
+  }, [phase]);
+  return [sheet, setSheet];
+}
+
 /**
  * DocAgent room — « DocAgent remet vos textes au propre. »
- * A document at the centre, five agent stations around it. Must be rendered
- * inside an R3F <Canvas>; it drives the camera while `active`.
+ * One journey: 1. your text → 2. analysis (the text visits the five agent
+ * stations) → 3. corrections to accept or refuse → 4. download, start again.
+ * Must be rendered inside an R3F <Canvas>; it drives the camera while `active`.
  *
  * @param {object} props
  * @param {[number, number, number]} [props.position]  where the corridor places the room
  * @param {[number, number, number]} [props.rotation]
- * @param {boolean} [props.active=true]       false: the room leaves the camera and keyboard alone
+ * @param {boolean} [props.active=true]       false: the room leaves the camera alone
  * @param {boolean} [props.showPanel=true]    mount the DOM overlay
- * @param {boolean} [props.captureKeys=true]  ← → Entrée Échap navigation
+ * @param {boolean} [props.captureKeys=true]  reserved for the corridor (no global shortcut today)
  * @param {() => void} [props.onExit]         « Quitter la salle » (hidden when absent)
- * @param {string} [props.initialText]        document loaded on arrival (default: the example)
+ * @param {string} [props.initialText]        document loaded on arrival (default: none, the visitor chooses import or writing)
  * @param {string} [props.apiUrl]             streaming backend; the local mock when absent
  * @param {{run: Function}} [props.agentClient]  custom client (overrides apiUrl)
  */
@@ -78,9 +84,8 @@ export default function DocAgentRoom({
   rotation = [0, 0, 0],
   active = true,
   showPanel = true,
-  captureKeys = true,
   onExit,
-  initialText = EXAMPLE_TEXT,
+  initialText = '',
   apiUrl,
   agentClient,
 }) {
@@ -93,165 +98,102 @@ export default function DocAgentRoom({
   const boxRef = useRef(null);
   if (!boxRef.current) boxRef.current = { ...DEFAULT_BOX };
 
-  const running = phase === PHASE.ANALYZING;
   const [view, setView] = useState('center');
-  const [replay, setReplay] = useState(0);
-  const [guiding, setGuiding] = useState(false);
-  const [guideStep, setGuideStep] = useState(0);
-  const [hint, setHint] = useState(true);
   const [focusRequest, setFocusRequest] = useState(0);
+  const [sheetPhase, setSheetPhase] = useSheetPhase(phase);
+  const animating = phase === PHASE.ANALYZING || phase === PHASE.FINISHING;
 
-  // ── Navigation ──────────────────────────────────────────────────────────
-  const hideHint = useCallback(() => setHint(false), []);
-  const goTo = useCallback(
-    (id, { fromGuide = false } = {}) => {
-      if (running) return; // the analysis keeps the visitor at the document
-      if (!fromGuide) setGuiding(false);
-      setHint(false);
-      setView(id);
-      setReplay((r) => r + 1); // same station again = replay its demo
-    },
-    [running],
-  );
-  const focusDocument = useCallback(() => {
-    goTo('center');
-    setFocusRequest((n) => n + 1);
-  }, [goTo]);
-  const step = useCallback(
-    (dir) => {
-      const stations = NAV_ORDER.slice(1);
-      const i = stations.indexOf(view);
-      const next = i < 0 ? (dir > 0 ? 0 : stations.length - 1) : (i + dir + stations.length) % stations.length;
-      goTo(stations[next]);
-    },
-    [view, goTo],
-  );
-
-  // « Me guider »: the five stations, then back to the document.
-  useEffect(() => {
-    if (!guiding) return undefined;
-    if (guideStep >= STATIONS.length) {
-      setGuiding(false);
-      setView('center');
-      return undefined;
-    }
-    goTo(STATIONS[guideStep].id, { fromGuide: true });
-    const id = setTimeout(() => setGuideStep((s) => s + 1), (reducedMotion ? 3 : TIMINGS.guideStep) * 1000);
-    return () => clearTimeout(id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [guiding, guideStep]);
-  const toggleGuide = useCallback(() => {
-    setHint(false);
-    setGuideStep(0);
-    if (guiding) setView('center');
-    setGuiding((g) => !g);
-  }, [guiding]);
-
-  useRoomKeys({
-    enabled: captureKeys && active && !running,
-    onNext: () => step(1),
-    onPrev: () => step(-1),
-    onEnter: () => (view === 'center' ? setFocusRequest((n) => n + 1) : setReplay((r) => r + 1)),
-    onEscape: () => goTo('center'),
-    onAny: hideHint,
-  });
-
-  // ── Demos (stations) ────────────────────────────────────────────────────
-  const demo = useStationDemo({ view, replay, enabled: !running && view !== 'center', reducedMotion });
-  const demoFiche = useMemo(() => (demo.stage?.card ? buildFiche(exampleOutputs().result, EXAMPLE_TEXT) : null), [demo.stage?.card]);
-
-  // ── Analysis ────────────────────────────────────────────────────────────
+  // ── Analysis: the camera follows the text from station to station ───────
   const client = useMemo(() => agentClient ?? (apiUrl ? createHttpClient(apiUrl) : createMockClient()), [agentClient, apiUrl]);
-  useAnalysis({ phase, submitted: state.submitted, client, reducedMotion, dispatch });
+  const onAgent = useCallback((agentId) => setView(agentId), []);
+  const stage = useAnalysis({ phase, submitted: state.submitted, client, reducedMotion, dispatch, onAgent });
   const agents = useMemo(() => deriveAgentStates(state.agentSteps), [state.agentSteps]);
-  const runStatuses = useMemo(() => Object.fromEntries(agents.map((a) => [a.id, a.status])), [agents]);
   const progress = agents.filter((a) => a.status === AGENT_STATUS.DONE).length / agents.length;
 
   useEffect(() => {
-    if (running) {
-      setGuiding(false);
-      setView('center');
-    }
-  }, [running]);
+    if (!animating) setView('center');
+    if (phase === PHASE.FINISHING) setView('center');
+  }, [phase, animating]);
+
+  const onAbsorbed = useCallback(() => setSheetPhase(SHEET.RESTORING), [setSheetPhase]);
+  const onRecomposed = useCallback(() => dispatch({ type: 'REVEAL' }), []);
+  // What the recomposition shows: the text with every proposed correction.
+  const preview = useMemo(() => {
+    const all = Object.fromEntries(state.suggestions.map((s) => [s.id, { status: 'accepted' }]));
+    return buildFinalText(state.submitted, state.suggestions, all);
+  }, [state.submitted, state.suggestions]);
 
   // ── One line of caption ─────────────────────────────────────────────────
   const caption = useMemo(() => {
-    if (running) {
+    if (phase === PHASE.ANALYZING) {
       const activeAgent = agents.find((a) => a.status === AGENT_STATUS.ACTIVE);
       if (activeAgent) return workingHeadline(activeAgent.id);
       const done = agents.filter((a) => a.status === AGENT_STATUS.DONE);
       const last = done[done.length - 1];
       return last ? doneHeadline(last.id, last.output) : { text: 'DocAgent lit votre texte…', alert: false };
     }
-    return demo.caption ? { text: demo.caption, alert: false } : null;
-  }, [running, agents, demo.caption]);
+    if (phase === PHASE.FINISHING) return { text: 'Voici les corrections proposées', alert: false };
+    return null;
+  }, [phase, agents]);
 
-  // Screen readers: demo sentences, each finished agent, the analysis result.
+  // Screen readers: each finished agent, then what to do next.
   const live = useMemo(() => {
-    if (running) {
+    if (phase === PHASE.ANALYZING) {
       const done = agents.filter((a) => a.status === AGENT_STATUS.DONE);
       const last = done[done.length - 1];
       if (!last) return 'Analyse en cours.';
       const h = doneHeadline(last.id, last.output);
       return `${STATION_BY_ID[last.id].word} : ${h.alert ? 'Alerte, ' : ''}${h.text}`;
     }
-    if (phase === PHASE.REVIEW) return `Analyse terminée : ${countLabel(state.suggestions, {})}. Les suggestions sont soulignées dans le texte.`;
-    return caption?.text ?? '';
-  }, [running, phase, agents, caption, state.suggestions]);
+    if (phase === PHASE.REVIEW) {
+      return `Analyse terminée : ${countLabel(state.suggestions, {})}. Acceptez ou refusez chaque correction soulignée, puis téléchargez le texte corrigé.`;
+    }
+    return '';
+  }, [phase, agents, state.suggestions]);
 
-  const activeStation = running ? agents.find((a) => a.status === AGENT_STATUS.ACTIVE)?.id ?? null : STATION_BY_ID[view] ? view : null;
+  const activeStation = phase === PHASE.ANALYZING ? agents.find((a) => a.status === AGENT_STATUS.ACTIVE)?.id ?? null : null;
 
   return (
     <group ref={roomRef} position={position} rotation={rotation}>
-      <CameraRig view={view} roomRef={roomRef} active={active} reducedMotion={reducedMotion} onInteract={hideHint} />
+      <CameraRig view={view} roomRef={roomRef} active={active} reducedMotion={reducedMotion} />
       <RoomEnvironment quality={quality} reducedMotion={reducedMotion} />
       <Hall
         activeStation={activeStation}
-        interactive={!running}
+        interactive={phase === PHASE.EDITING}
         reducedMotion={reducedMotion}
-        onSelectStation={goTo}
-        onTable={focusDocument}
+        onSelectStation={() => {}}
+        onTable={() => setFocusRequest((n) => n + 1)}
+        stationsClickable={false}
       />
       <Orb
-        phase={running ? SHEET.RESTORING : SHEET.IDLE}
+        phase={animating ? (sheetPhase === SHEET.ABSORBING ? SHEET.ABSORBING : SHEET.RESTORING) : SHEET.IDLE}
         progress={progress}
         quality={quality}
         reducedMotion={reducedMotion}
         anchorRef={orbRef}
       />
 
-      <SheetRig view={view} reducedMotion={reducedMotion}>
-        <Paper boxRef={boxRef} phase={SHEET.IDLE} dim={!!demo.stage?.dim} reducedMotion={reducedMotion} />
+      {/* The animation between the steps: the text as particles. */}
+      <SheetRig view={view} visible={animating} reducedMotion={reducedMotion}>
+        <Paper boxRef={boxRef} phase={sheetPhase} dim={false} reducedMotion={reducedMotion} />
         <TextParticles
-          text={EXAMPLE_TEXT}
-          restoredText=""
-          stage={demo.stage}
-          phase={SHEET.IDLE}
+          text={state.submitted || state.text}
+          restoredText={preview}
+          stage={stage}
+          phase={animating ? sheetPhase : SHEET.RESULT}
           quality={quality}
           reducedMotion={reducedMotion}
           orbRef={orbRef}
           boxRef={boxRef}
+          onAbsorbed={onAbsorbed}
+          onRecomposed={onRecomposed}
         />
-        <SortBoxes boxes={demo.stage?.boxes ?? null} color={AGENT_BY_ID.organisateur.color} reducedMotion={reducedMotion} />
-        <GlassCard fiche={demoFiche} reducedMotion={reducedMotion} position={CARD_LOCAL} />
+        <SortBoxes boxes={stage?.boxes ?? null} color={AGENT_BY_ID.organisateur.color} reducedMotion={reducedMotion} />
       </SheetRig>
 
       {showPanel && (
         <PanelPortal>
-          <Overlay
-            onExit={onExit}
-            view={view}
-            running={running}
-            guiding={guiding}
-            hint={hint}
-            caption={caption}
-            runStatuses={runStatuses}
-            live={live}
-            doc={{ state, dispatch, focusRequest }}
-            onGo={goTo}
-            onCenter={() => goTo('center')}
-            onGuide={toggleGuide}
-          />
+          <Overlay onExit={onExit} caption={caption} live={live} agents={agents} doc={{ state, dispatch, focusRequest }} />
         </PanelPortal>
       )}
     </group>

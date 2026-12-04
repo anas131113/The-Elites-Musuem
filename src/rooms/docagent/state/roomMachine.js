@@ -2,24 +2,30 @@
 // Each phase only accepts the events listed in TRANSITIONS; anything else is
 // ignored, so a late callback can never corrupt the state.
 //
-// EDITING    the visitor writes, pastes or imports a text
-// ANALYZING  the agents stream their results; suggestions appear in the text
-// REVIEW     the visitor accepts / refuses each suggestion (undo / redo)
+// The visitor's journey, in order:
+// EDITING    1. chooses « Importer un document » or « Écrire un texte »,
+//               then writes / reviews the text and « Analyser »
+// ANALYZING  2. the text visits the five stations (animation, streamed agents)
+// FINISHING     back at the table: the corrected text recomposes
+// REVIEW     3. accepts / refuses each correction, 4. downloads, starts again
 
-import { EXAMPLE_TEXT, MAX_TEXT_CHARS, MIN_TEXT_CHARS } from '../constants.js';
+import { MAX_TEXT_CHARS, MIN_TEXT_CHARS } from '../constants.js';
 import { mergeSuggestions } from '../agents/suggestions.js';
 
 export const PHASE = Object.freeze({
   EDITING: 'editing',
   ANALYZING: 'analyzing',
+  FINISHING: 'finishing',
   REVIEW: 'review',
 });
 
 const HISTORY_LIMIT = 100;
 
-export function createInitialState(initialText = EXAMPLE_TEXT) {
+export function createInitialState(initialText = '') {
   return {
     phase: PHASE.EDITING,
+    // 'choose': the visitor picks import or writing; 'write': the text field.
+    entry: initialText ? 'write' : 'choose',
     text: (initialText ?? '').slice(0, MAX_TEXT_CHARS), // the document being written
     submitted: '', // the text the agents analysed (suggestion offsets refer to it)
     suggestions: [],
@@ -30,6 +36,8 @@ export function createInitialState(initialText = EXAMPLE_TEXT) {
     result: null,
     error: null,
     notice: null, // non-blocking information (import truncated…)
+    fileName: null, // imported file, reused for the download
+    downloaded: false,
   };
 }
 
@@ -48,7 +56,17 @@ const decide = (s, decisions) => ({
 
 const TRANSITIONS = {
   [PHASE.EDITING]: {
-    SET_TEXT: (s, e) => ({ ...s, text: e.text.slice(0, MAX_TEXT_CHARS), error: null, notice: e.notice ?? null }),
+    SET_TEXT: (s, e) => ({
+      ...s,
+      text: e.text.slice(0, MAX_TEXT_CHARS),
+      error: null,
+      notice: e.notice ?? null,
+      fileName: e.fileName !== undefined ? e.fileName : s.fileName,
+      entry: e.fileName ? 'write' : s.entry,
+    }),
+    START_WRITING: (s) => ({ ...s, entry: 'write', error: null, notice: null }),
+    // Back to the choice: the page is emptied.
+    BACK_TO_CHOICE: () => createInitialState(''),
     ANALYZE: (s) =>
       canAnalyze(s.text)
         ? {
@@ -66,6 +84,7 @@ const TRANSITIONS = {
           }
         : s,
     CLEAR_MESSAGES: (s) => ({ ...s, error: null, notice: null }),
+    NOTICE: (s, e) => ({ ...s, notice: e.notice }),
   },
   [PHASE.ANALYZING]: {
     AGENT_STEP: (s, e) => ({
@@ -73,12 +92,18 @@ const TRANSITIONS = {
       agentSteps: [...s.agentSteps, e.step],
       suggestions: e.suggestions?.length ? mergeSuggestions(s.suggestions, e.suggestions) : s.suggestions,
     }),
-    ANALYSIS_DONE: (s, e) => ({ ...s, phase: PHASE.REVIEW, result: e.result ?? null }),
+    ANALYSIS_DONE: (s, e) => ({ ...s, phase: PHASE.FINISHING, result: e.result ?? null }),
     // The text is untouched: back to editing with a message saying what to do.
     ANALYSIS_ERROR: (s, e) => ({ ...s, phase: PHASE.EDITING, suggestions: [], agentSteps: [], error: e.message }),
     CANCEL: (s) => ({ ...s, phase: PHASE.EDITING, suggestions: [], agentSteps: [] }),
   },
+  [PHASE.FINISHING]: {
+    REVEAL: (s) => ({ ...s, phase: PHASE.REVIEW }),
+  },
   [PHASE.REVIEW]: {
+    DOWNLOADED: (s) => ({ ...s, downloaded: true }),
+    // « Corriger un autre texte »: an empty page.
+    NEW_TEXT: () => createInitialState(''),
     DECIDE: (s, e) => {
       const next = { ...s.decisions };
       if (e.status === 'pending') delete next[e.id];

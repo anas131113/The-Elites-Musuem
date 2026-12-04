@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { SIGN } from '../constants.js';
-import { STATIONS } from '../layout.js';
-import { AGENT_STATUS } from '../agents/agentDefs.js';
+import { PHASE } from '../state/roomMachine.js';
+import { AGENTS, AGENT_STATUS } from '../agents/agentDefs.js';
+import { STATION_BY_ID } from '../layout.js';
 import { DocumentPanel } from './DocumentPanel.jsx';
-import { ICONS } from './icons.jsx';
 import styles from './room.module.css';
 
 /** Height hidden by a virtual keyboard (visualViewport), in px. */
@@ -24,14 +24,55 @@ function useKeyboardInset() {
   return inset;
 }
 
-const NAV = [{ id: 'center', word: 'Centre', color: '#ffb347', label: 'Revenir à la table' }, ...STATIONS.map((s) => ({ id: s.id, word: s.word, color: s.color, label: `Station ${s.word} : ${s.sentence}` }))];
+/** Where the visitor is in the journey (1–4). */
+function stepOf(state) {
+  if (state.phase === PHASE.EDITING) return 1;
+  if (state.phase === PHASE.ANALYZING || state.phase === PHASE.FINISHING) return 2;
+  if (state.downloaded) return 4;
+  return 3;
+}
 
-/**
- * Everything DOM in the room: the document (centre view), a few buttons over
- * the 3D, the caption line and the navigation bar.
- */
-export function Overlay({ onExit, view, running, guiding, hint, caption, runStatuses, live, doc, onGo, onCenter, onGuide }) {
+/** The four steps, always visible: the visitor knows what comes next. */
+function Stepper({ state, agents }) {
+  const current = stepOf(state);
+  const done = agents.filter((a) => a.status === AGENT_STATUS.DONE).length;
+  const active = agents.find((a) => a.status === AGENT_STATUS.ACTIVE);
+  const analysing = state.phase === PHASE.ANALYZING;
+  const steps = [
+    'Votre texte',
+    analysing ? `Analyse ${Math.min(done + 1, AGENTS.length)}/${AGENTS.length}${active ? ` · ${STATION_BY_ID[active.id].word}` : ''}` : 'Analyse',
+    'Corrections',
+    'Téléchargement',
+  ];
+  return (
+    <ol className={styles.stepper} aria-label="Étapes">
+      {steps.map((label, i) => {
+        const n = i + 1;
+        const status = n < current ? 'done' : n === current ? 'current' : 'todo';
+        return (
+          <li key={n} className={styles.step} data-status={status} aria-current={status === 'current' ? 'step' : undefined}>
+            <span className={styles.stepNum} aria-hidden="true">
+              {status === 'done' ? '✓' : n}
+            </span>
+            <span>
+              {label}
+              <span className={styles.srOnly}>{status === 'done' ? ' (fait)' : status === 'current' ? ' (en cours)' : ''}</span>
+            </span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+/** Everything DOM in the room: the document, the caption and the steps. */
+export function Overlay({ onExit, caption, live, agents, doc }) {
   const kb = useKeyboardInset();
+  const { state } = doc;
+  const showDocument = state.phase === PHASE.EDITING || state.phase === PHASE.REVIEW;
+  // Open on first display; only the visitor folds or unfolds it. Kept here so
+  // it survives the analysis (the document panel is unmounted meanwhile).
+  const [docCollapsed, setDocCollapsed] = useState(false);
 
   return (
     <div className={styles.overlay} style={{ '--kb': `${kb}px` }}>
@@ -45,18 +86,17 @@ export function Overlay({ onExit, view, running, guiding, hint, caption, runStat
         </div>
       )}
 
-      <div className={styles.topRight}>
-          <button type="button" className={styles.ghost} onClick={onGuide} disabled={running} aria-pressed={guiding}>
-            {guiding ? 'Arrêter la visite' : 'Me guider'}
-          </button>
-          <button type="button" className={styles.ghost} onClick={onCenter} disabled={running || view === 'center'}>
-            Revenir au centre
-          </button>
-        </div>
+      {showDocument && (
+        <DocumentPanel
+          state={state}
+          dispatch={doc.dispatch}
+          focusRequest={doc.focusRequest}
+          collapsed={docCollapsed}
+          onToggle={() => setDocCollapsed((v) => !v)}
+        />
+      )}
 
       <div className={styles.bottom}>
-        {hint && !running && <p className={styles.hint}>Cliquez sur une station ou utilisez ← →</p>}
-
         {caption?.text && (
           <p key={caption.text} className={styles.caption} data-alert={caption.alert || undefined}>
             {caption.alert && (
@@ -67,39 +107,8 @@ export function Overlay({ onExit, view, running, guiding, hint, caption, runStat
             {caption.alert ? `Alerte : ${caption.text}` : caption.text}
           </p>
         )}
-
-        <nav aria-label="Stations">
-            <ul className={styles.bar}>
-              {NAV.map((n) => {
-                const status = running ? (n.id === 'center' ? null : runStatuses[n.id]) : null;
-                return (
-                  <li key={n.id}>
-                    <button
-                      type="button"
-                      className={styles.pill}
-                      style={{ '--accent': n.color }}
-                      aria-current={view === n.id ? 'true' : undefined}
-                      aria-label={running && status ? `${n.word} : ${status === AGENT_STATUS.DONE ? 'terminé' : status === AGENT_STATUS.ACTIVE ? 'en cours' : 'en attente'}` : n.label}
-                      data-run={status ?? undefined}
-                      disabled={running}
-                      onClick={() => onGo(n.id)}
-                    >
-                      <span className={styles.pillIcon}>{ICONS[n.id]}</span>
-                      <span>{n.word}</span>
-                      {status === AGENT_STATUS.DONE && (
-                        <span className={styles.check} aria-hidden="true">
-                          ✓
-                        </span>
-                      )}
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          </nav>
+        <Stepper state={state} agents={agents} />
       </div>
-
-      {view === 'center' && <DocumentPanel state={doc.state} dispatch={doc.dispatch} focusRequest={doc.focusRequest} />}
 
       <p className={styles.srOnly} aria-live="polite" aria-atomic="true">
         {live}

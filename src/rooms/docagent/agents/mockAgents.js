@@ -127,6 +127,8 @@ export function analyste(text) {
 }
 
 // ─── Correcteur ─────────────────────────────────────────────────────────────
+// Only real mistakes: spelling, accents, agreement, grammar. Never style,
+// typography (apostrophes, spaces) or facts (dates, names, numbers).
 
 const ACCENTS = {
   echelle: 'échelle', grace: 'grâce', deja: 'déjà', tres: 'très', apres: 'après', probleme: 'problème',
@@ -142,24 +144,47 @@ const ACCENTS = {
   annee: 'année', annees: 'années', idee: 'idée', idees: 'idées', cle: 'clé', ecran: 'écran',
   electrique: 'électrique', securite: 'sécurité', liberte: 'liberté', egalite: 'égalité', verite: 'vérité',
   realite: 'réalité', humanite: 'humanité', communaute: 'communauté', cooperative: 'coopérative',
-  pres: 'près', creer: 'créer', mediatheque: 'médiathèque', bibliotheque: 'bibliothèque', acces: 'accès',
+  pres: 'près', creer: 'créer', reunion: 'réunion', reunions: 'réunions', mediatheque: 'médiathèque', bibliotheque: 'bibliothèque', acces: 'accès',
   numero: 'numéro', telephone: 'téléphone', general: 'général', generale: 'générale', different: 'différent',
   difference: 'différence', decouvert: 'découvert', boite: 'boîte',
   boites: 'boîtes', age: 'âge', ame: 'âme', fenetre: 'fenêtre', hopital: 'hôpital', ile: 'île', iles: 'îles',
   theatre: 'théâtre', musee: 'musée', vehicule: 'véhicule', eglise: 'église', epoque: 'époque', etoile: 'étoile',
   etoiles: 'étoiles', ecologique: 'écologique', energetique: 'énergétique', numerique: 'numérique',
 };
-const ACCENT_RE = new RegExp(
-  `(?<!${L})(${Object.keys(ACCENTS).filter((k) => ACCENTS[k] !== k).join('|')})(?!${L})`,
-  'giud',
-);
+// Misspellings that are not just a missing accent.
+const SPELLING = {
+  invanté: 'inventé', invantée: 'inventée', invantés: 'inventés', invantées: 'inventées', invanter: 'inventer',
+  invantion: 'invention', invantions: 'inventions', invanteur: 'inventeur', invantrice: 'inventrice',
+};
+const stripAccents = (w) => w.normalize('NFD').replace(/\p{M}/gu, '');
+const accentCount = (w) => w.normalize('NFD').length - stripAccents(w).length;
+const WORD_RE = new RegExp(`(?<!${L})(${L}+)(?!${L})`, 'gud');
+
+/** Correct form of a misspelled word, or null. Partially accented words
+ *  (« electricité ») are fixed too, but never a word that already carries as
+ *  many accents as the correct form (« prés » stays « prés »). */
+function spellingFix(word) {
+  const lower = word.toLowerCase();
+  if (SPELLING[lower]) return { after: keepCase(word, SPELLING[lower]), rule: 'orthographe' };
+  const target = ACCENTS[stripAccents(lower)];
+  if (target && target !== lower && accentCount(lower) < accentCount(target)) {
+    return { after: keepCase(word, target), rule: 'accent' };
+  }
+  return null;
+}
+
+// Plural after a quantity: « plusieurs milliers de personne » → personnes.
+const QUANTITY = String.raw`(?:plusieurs|quelques|nombreux|nombreuses|(?:des\s+)?(?:dizaines|centaines|milliers|millions|milliards)\s+(?:de\s+|d['’])|beaucoup\s+(?:de\s+|d['’])|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|vingt|cent|mille|[2-9]|\d{2,})`;
+const COUNTABLE =
+  'personne|habitant|habitante|enfant|famille|année|jour|semaine|minute|heure|seconde|élève|citoyen|citoyenne|village|ville|région|litre|euro|kilomètre|mètre';
+const PLURAL_RE = new RegExp(String.raw`(?<![${L}\d,.])${QUANTITY}\s*(${COUNTABLE})(?![${L}'’-])`, 'giud');
 
 const NOT_VERBS = new Set(
   ('premier dernier hier cher fier amer hiver léger entier laser super cancer janvier février quartier métier ' +
     'papier chantier atelier danger étranger boulanger panier rocher clocher plancher foyer loyer cahier dossier ' +
     'collier escalier sentier calendrier courrier').split(' '),
 );
-const AUX = 'a|as|ai|ont|avons|avez|avait|avaient|avais|aura|auront|ait|été';
+const AUX = 'a|as|ai|ont|avons|avez|avait|avaient|avais|aura|auront|ait|été|ete';
 const PARTICIPLE_RE = new RegExp(`(?<!${L})(?:${AUX})\\s+(${L}{2,}er)(?!${L})`, 'giud');
 
 const ETE_RE = new RegExp(`(?<!${L})(?:a|ont|avait|avaient|aura|auront|ait)\\s+(ete)(?!${L})`, 'giud');
@@ -186,7 +211,11 @@ function correctionEdits(text) {
   const edits = [];
   const push = (e) => e && e.before !== e.after && edits.push(e);
 
-  for (const m of matches(text, ACCENT_RE)) push(groupEdit(m, 1, keepCase(m[1], ACCENTS[m[1].toLowerCase()]), 'accent'));
+  for (const m of matches(text, WORD_RE)) {
+    const fix = spellingFix(m[1]);
+    if (fix) push(groupEdit(m, 1, fix.after, fix.rule));
+  }
+  for (const m of matches(text, PLURAL_RE)) push(groupEdit(m, 1, `${m[1]}s`, 'accord au pluriel'));
   for (const m of matches(text, PARTICIPLE_RE)) {
     if (NOT_VERBS.has(m[1].toLowerCase())) continue;
     push(groupEdit(m, 1, `${m[1].slice(0, -2)}é`, 'participe passé'));
@@ -198,16 +227,7 @@ function correctionEdits(text) {
   }
   for (const m of matches(text, FEM_RE)) push(groupEdit(m, 1, `${m[1]}e`, 'accord au féminin'));
 
-  // Spacing and capitals.
-  for (const m of text.matchAll(/ {2,}/g)) push({ start: m.index, end: m.index + m[0].length, before: m[0], after: ' ', rule: 'espace' });
-  for (const m of text.matchAll(/ +(?=[,.])/g)) push({ start: m.index, end: m.index + m[0].length, before: m[0], after: '', rule: 'espace' });
-  for (const m of text.matchAll(new RegExp(`[,;](?=${L})`, 'gu'))) {
-    push({ start: m.index, end: m.index + 1, before: m[0], after: `${m[0]} `, rule: 'espace' });
-  }
-  // "boite.il" → "boîte. Il" (not "site.fr": known domain endings are kept).
-  for (const m of matches(text, /(?<=\p{L}{2})([.!?])(\p{L})(?!(?:fr|com|org|net|io|eu)(?!\p{L}))/gud)) {
-    push({ start: m.index, end: m.index + 2, before: m[0], after: `${m[1]} ${m[2].toUpperCase()}`, rule: 'espace' });
-  }
+  // Capital at the start of a sentence (no spacing / typography changes).
   for (const m of matches(text, /(?:^|[.!?…]\s+)(\p{Ll})/gud)) push(groupEdit(m, 1, m[1].toUpperCase(), 'majuscule'));
 
   return edits;
@@ -226,9 +246,9 @@ export function correcteur(text) {
 
 // ─── Vérificateur ───────────────────────────────────────────────────────────
 
-const BEGIN_RE = new RegExp(`(?<!${L})(?:commenc|début|démarr|entam|initi|fondé|créé)${L}*`, 'giu');
+const BEGIN_RE = new RegExp(`(?<!${L})(?:commenc|début|démarr|entam|initi|fondé|créé|inv[ae]nt)${L}*`, 'giu');
 const ACHIEVE_RE = new RegExp(
-  `(?<!${L})(?:lanc|inaugur|achev|termin|ouvert|réalis|livr|accompli|mis en service)${L}*`,
+  `(?<!${L})(?:lanc|inaugur|achev|termin|ouvert|réalis|livr|accompli|présenté|mis en service)${L}*`,
   'giu',
 );
 
@@ -266,16 +286,15 @@ export function verificateur(text) {
     const earlier = achieves.filter((a) => a.year < b.year).sort((x, y) => x.year - y.year)[0];
     if (!earlier || resolved.has(b.start)) continue;
     resolved.add(b.start);
-    const edit = { start: b.start, end: b.end, before: String(b.year), after: String(earlier.year), rule: 'date harmonisée' };
-    edits.push(edit);
+    // Flagged only: a fact is never rewritten, the author decides.
     alerts.push({
       type: 'date_conflict',
-      message: `Le début (${b.year}) est postérieur au lancement (${earlier.year}) : date harmonisée sur ${earlier.year}, à confirmer.`,
+      message: `Le début (${b.year}) est postérieur au lancement (${earlier.year}) : à vérifier.`,
       spans: [
         { start: earlier.start, end: earlier.end, text: String(earlier.year) },
         { start: b.start, end: b.end, text: String(b.year) },
       ],
-      resolution: edit,
+      resolution: null,
     });
   }
   // Same kind of event dated twice differently: flagged, not auto-resolved.

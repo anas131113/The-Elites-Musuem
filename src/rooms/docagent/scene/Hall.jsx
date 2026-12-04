@@ -284,7 +284,7 @@ function Station({ station, active, enabled, reducedMotion, onSelect }) {
  * @param {string|null} props.activeStation  highlighted station id
  * @param {boolean} props.interactive         clicks enabled (not during a run)
  */
-export function Hall({ activeStation, interactive, reducedMotion, onSelectStation, onTable }) {
+export function Hall({ activeStation, interactive, reducedMotion, onSelectStation, onTable, stationsClickable = true }) {
   return (
     <group>
       <Sign />
@@ -294,7 +294,7 @@ export function Hall({ activeStation, interactive, reducedMotion, onSelectStatio
           key={s.id}
           station={s}
           active={activeStation === s.id}
-          enabled={interactive}
+          enabled={interactive && stationsClickable}
           reducedMotion={reducedMotion}
           onSelect={onSelectStation}
         />

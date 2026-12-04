@@ -2,6 +2,11 @@
 const common = { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2.2, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true, focusable: false };
 
 export const ICONS = {
+  chevron: (
+    <svg {...common}>
+      <path d="M6 15l6-6 6 6" />
+    </svg>
+  ),
   center: (
     <svg {...common}>
       <ellipse cx="12" cy="15" rx="8" ry="3" />

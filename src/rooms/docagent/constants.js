@@ -36,17 +36,17 @@ export const TEXT_LAYOUT = {
   maxWorldWidth: 2.9,
   fitLines: 6, // the canvas widens until the whole text fits in this many lines
   maxLines: 8, // hard cap (edits may add a line or two)
-  fontPx: 40,
-  lineHeightPx: 54,
+  fontPx: 64, // big glyphs → dense sampling → readable particle text
+  lineHeightPx: 88,
   fontFamily:
     '"Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, "Times New Roman", serif',
 };
 
 // ─── Quality tiers ─────────────────────────────────────────────────────────
 export const QUALITY = {
-  high: { maxPoints: 22000, sampleStep: 3, orbDetail: 24, dust: 220 },
-  medium: { maxPoints: 15000, sampleStep: 3, orbDetail: 14, dust: 120 },
-  low: { maxPoints: 8000, sampleStep: 4, orbDetail: 8, dust: 0 },
+  high: { maxPoints: 42000, sampleStep: 3, orbDetail: 24, dust: 220 },
+  medium: { maxPoints: 30000, sampleStep: 3, orbDetail: 14, dust: 120 },
+  low: { maxPoints: 16000, sampleStep: 4, orbDetail: 8, dust: 0 },
 };
 
 export const MIN_TEXT_CHARS = 15;

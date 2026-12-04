@@ -50,6 +50,34 @@ export function mergeSuggestions(current, incoming) {
   return out.sort((a, b) => a.start - b.start);
 }
 
+/** Apostrophes and spaces normalised: « l'eau » and « l’eau » are the same text. */
+const normalize = (t) => t.replace(/[’‘ʼ`´]/g, "'").replace(/\s+/gu, ' ').trim();
+const digits = (t) => (t.match(/\d+/g) ?? []).join(' ');
+
+/**
+ * What reaches the visitor, whatever the source (mock or AI backend):
+ * - incoherences are never corrections: they stay in the coherence analysis
+ *   (the Vérificateur's alerts) and the text is not touched there;
+ * - a change that is only typography (apostrophe, spaces) is dropped;
+ * - facts are never rewritten: a change of number or date is dropped;
+ * - duplicates and overlapping suggestions are dropped (first one wins).
+ */
+export function cleanSuggestions(list) {
+  const out = [];
+  for (const s of list) {
+    if (s.type === 'incoherence') continue;
+    if (s.replacement !== null) {
+      if (normalize(s.original) === normalize(s.replacement)) continue;
+      if (digits(s.original) !== digits(s.replacement)) continue;
+    }
+    const clash = out.some(
+      (o) => (s.start < o.end && o.start < s.end) || (s.start === o.start && s.end === o.end),
+    );
+    if (!clash) out.push(s);
+  }
+  return out;
+}
+
 let seq = 0;
 const nextId = (agent) => `${agent}-${++seq}`;
 
@@ -60,7 +88,7 @@ const nextId = (agent) => `${agent}-${++seq}`;
  */
 export function suggestionsFromOutput(agentId, output, text) {
   if (!output) return [];
-  if (Array.isArray(output.suggestions)) return validateSuggestions(text, output.suggestions);
+  if (Array.isArray(output.suggestions)) return cleanSuggestions(validateSuggestions(text, output.suggestions));
   const list = [];
   const edit = (e, type, reason, severity) =>
     list.push({
@@ -82,23 +110,8 @@ export function suggestionsFromOutput(agentId, output, text) {
       edit(e, 'correction', reasonFor(e.rule), minor ? 'info' : 'warning');
     }
   }
-  if (agentId === 'verificateur') {
-    for (const a of output.alerts ?? []) {
-      const r = a.resolution;
-      const span = r ?? a.spans[a.spans.length - 1];
-      list.push({
-        id: nextId(agentId),
-        type: 'incoherence',
-        start: span.start,
-        end: span.end,
-        original: text.slice(span.start, span.end),
-        replacement: r ? r.after : null,
-        reason: a.message,
-        agent: agentId,
-        severity: 'critical',
-      });
-    }
-  }
+  // The Vérificateur's alerts (contradictions) stay in the coherence analysis:
+  // they are shown as alerts during the analysis, never as corrections.
   if (agentId === 'analyste') {
     for (const i of output.issues ?? []) {
       if (i.type !== 'missing_surname') continue;
@@ -116,7 +129,7 @@ export function suggestionsFromOutput(agentId, output, text) {
       });
     }
   }
-  return validateSuggestions(text, list);
+  return cleanSuggestions(validateSuggestions(text, list));
 }
 
 function reasonFor(rule) {

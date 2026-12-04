@@ -11,7 +11,7 @@ import { diffSpan } from '../agents/textEdits.js';
 
 const OFF = -1000;
 const BOLT_POINTS = 16;
-const INK_OPACITY = 1.0;
+const INK_OPACITY = 0.9;
 const _v = new THREE.Vector3();
 const _a = new THREE.Vector3();
 const _b = new THREE.Vector3();
@@ -189,7 +189,7 @@ export function TextParticles({
     groupRef.current?.getWorldPosition(_v);
     const vp = get().viewport.getCurrentViewport(camera, _v);
     const worldWidth = Math.min(TEXT_LAYOUT.maxWorldWidth, vp.width * 0.8);
-    const base = worldWidth < 2 ? 640 : 900;
+    const base = worldWidth < 2 ? 1000 : 1440; // canvas px for fontPx 64
     if (mode === 'fresh' || !canvasWidth.current) {
       canvasWidth.current = Math.round(base * 2);
       for (const k of [1, 1.2, 1.4, 1.6, 1.8]) {
@@ -227,7 +227,7 @@ export function TextParticles({
       attr.needsUpdate = true;
     }
     geometry.setDrawRange(0, res.count);
-    if (res.pointWorldSize) material.uniforms.uPointSize.value = res.pointWorldSize * 1.08;
+    if (res.pointWorldSize) material.uniforms.uPointSize.value = res.pointWorldSize * 0.82;
   };
 
   /** Average position of the particles of chars [s, e). */
@@ -323,10 +323,20 @@ export function TextParticles({
         tween = run(u.uAssemble, 1, 1.2, 'power2.out');
       } else u.uAssemble.value = 1;
     } else if (phase === PHASE.ABSORBING) {
+      // The submitted text appears on the sheet, then the orb swallows it.
       applyMarks(null);
-      if (text !== shown.current) rebuild(text, 'typing');
+      rebuild(text, 'fresh');
       u.uAssemble.value = 1;
-      tween = run(u.uAbsorb, 1, TIMINGS.absorb, 'power2.in', () => callbacks.current.onAbsorbed?.());
+      u.uAbsorb.value = 0;
+      tween = reducedMotion
+        ? run(u.uAbsorb, 1, TIMINGS.absorb, 'power2.in', () => callbacks.current.onAbsorbed?.())
+        : gsap.to(u.uAbsorb, {
+            value: 1,
+            delay: 0.45,
+            duration: TIMINGS.absorb - 0.45,
+            ease: 'power2.in',
+            onComplete: () => callbacks.current.onAbsorbed?.(),
+          });
     } else if (phase === PHASE.RESTORING) {
       rebuild(stageRef.current?.text ?? text, 'fresh');
       applyMarks(null);

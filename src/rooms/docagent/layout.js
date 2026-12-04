@@ -22,7 +22,8 @@ export const STATIONS = AGENTS.map((agent, i) => {
   const len = Math.hypot(x, z) || 1;
   const dx = -x / len;
   const dz = -z / len;
-  const sheet = [x + dx * 1.35, 1.5, z + dz * 1.35];
+  // In front of the station, slightly low: its word stays visible above.
+  const sheet = [x + dx * 1.35, 1.38, z + dz * 1.35];
   return {
     id: agent.id,
     index: i,
@@ -33,7 +34,7 @@ export const STATIONS = AGENTS.map((agent, i) => {
     sheet: { position: sheet, rotationY: Math.atan2(dx, dz) },
     camera: {
       position: [sheet[0] + dx * 3.05, 1.95, sheet[2] + dz * 3.05],
-      target: [sheet[0] - dx * 0.55, 1.62, sheet[2] - dz * 0.55],
+      target: [sheet[0] - dx * 0.55, 1.58, sheet[2] - dz * 0.55],
     },
   };
 });

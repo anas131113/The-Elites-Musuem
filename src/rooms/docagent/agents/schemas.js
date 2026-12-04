@@ -39,6 +39,19 @@
 //     the front-end derives it from the other fields.
 //   - The client gives up after 60 s without completion.
 //
+// CORRECTION AGENT — instructions to put in its prompt (the front-end also
+// enforces them: see cleanSuggestions in suggestions.js)
+//   « Signale uniquement les vraies fautes : orthographe, accents, accords,
+//     grammaire. N'invente rien et ne propose aucun changement de style.
+//     Interdit : la typographie (apostrophe droite ' ↔ courbe ’, espaces,
+//     espaces insécables, guillemets) et la ponctuation qui n'est pas fautive.
+//     Ne modifie jamais les faits : dates, noms propres, chiffres, quantités.
+//     Les contradictions ne sont pas des fautes : laisse-les au Vérificateur. »
+//   - Each suggestion covers the misspelled word only (« invanté » → « inventé »).
+//   - The Vérificateur's contradictions are ALERTS, never suggestions: the
+//     front-end drops any `incoherence` suggestion and never changes the text
+//     there.
+//
 // The front-end validates every line with validateEvent() below: a malformed
 // event aborts the restoration with a clear message (no partial state).
 // ═══════════════════════════════════════════════════════════════════════════
@@ -87,13 +100,13 @@ export const AGENT_OUTPUT_SCHEMAS = {
     edits: 'edit[]', // rule: "accent" | "participe passé" | "a / à" | "accord au féminin" | …
     text: 'string', // input with all edits applied
   },
-  /** Contradictions (dates, quantities). Resolves them when it can. */
+  /** Contradictions (dates, quantities). Flags them; never rewrites the text. */
   verificateur: {
     'headline?': 'string',
     'suggestions?': 'suggestion[]', // offsets in the SUBMITTED text
     summary: 'string', // "Alerte : date incohérente 2029/2031" | "Aucune contradiction détectée"
     alerts: 'alert[]', // type: "date_conflict" | "quantity_conflict" | …
-    edits: 'edit[]', // the resolutions that were applied (may be empty)
+    edits: 'edit[]', // always empty: a contradiction is left to the author
     text: 'string',
   },
   /** Structure: paragraphs and title. Should only move whitespace. */
@@ -158,16 +171,16 @@ export const EXAMPLE_OUTPUTS = {
     alerts: [
       {
         type: 'date_conflict',
-        message: 'Le début (2031) est postérieur au lancement (2029) : date harmonisée sur 2029, à confirmer.',
+        message: 'Le début (2031) est postérieur au lancement (2029) : à vérifier.',
         spans: [
           { start: 3, end: 7, text: '2029' },
           { start: 220, end: 224, text: '2031' },
         ],
-        resolution: { start: 220, end: 224, before: '2031', after: '2029', rule: 'date harmonisée' },
+        resolution: null,
       },
     ],
-    edits: [{ start: 220, end: 224, before: '2031', after: '2029', rule: 'date harmonisée' }],
-    text: '… Le projet, commencé en 2029, a été financé par une coopérative de quarante pays. …',
+    edits: [],
+    text: '… Le projet, commencé en 2031, a été financé par une coopérative de quarante pays. …',
   },
   organisateur: {
     summary: '2 paragraphes · titre : « Amina et le premier réseau de dessalement solaire »',

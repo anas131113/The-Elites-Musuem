@@ -19,7 +19,8 @@ export function Paper({ boxRef, phase, dim, reducedMotion }) {
   const res = useMemo(
     () => ({
       geometry: new THREE.PlaneGeometry(1, 1),
-      material: new THREE.MeshBasicMaterial({ color: '#0b1430', transparent: true, opacity: 0, depthWrite: false, toneMapped: false }),
+      // Writes depth: whatever stands behind the page stays behind the text.
+      material: new THREE.MeshBasicMaterial({ color: '#0b1430', transparent: true, opacity: 0, depthWrite: true, toneMapped: false }),
       frame: new THREE.EdgesGeometry(new THREE.PlaneGeometry(1, 1)),
       frameMaterial: new THREE.LineBasicMaterial({ color: COLORS.ember, transparent: true, opacity: 0, toneMapped: false }),
     }),
@@ -40,7 +41,7 @@ export function Paper({ boxRef, phase, dim, reducedMotion }) {
       m.position.set((b.left + b.right) / 2, (b.top + b.bottom) / 2, -0.06);
       m.scale.set(w, h, 1);
     }
-    res.material.opacity = 0.82 * k.current;
+    res.material.opacity = 0.97 * k.current;
     res.frameMaterial.opacity = 0.55 * k.current;
   });
 

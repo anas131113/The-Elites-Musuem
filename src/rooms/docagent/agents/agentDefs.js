@@ -3,7 +3,7 @@
 export const AGENTS = Object.freeze([
   { id: 'analyste', name: 'Analyste', color: '#9ad8ff', role: 'Repère les dates, les personnes et les manques.' },
   { id: 'correcteur', name: 'Correcteur', color: '#ffe36e', role: 'Corrige l’orthographe et la grammaire.' },
-  { id: 'verificateur', name: 'Vérificateur', color: '#ff5d5d', role: 'Détecte et résout les contradictions.' },
+  { id: 'verificateur', name: 'Vérificateur', color: '#ff5d5d', role: 'Détecte les contradictions.' },
   { id: 'organisateur', name: 'Organisateur', color: '#72e6a6', role: 'Structure le récit et propose un titre.' },
   { id: 'redacteur', name: 'Rédacteur', color: '#cdbcff', role: 'Rédige la version finale.' },
 ]);
