@@ -11,6 +11,7 @@ import { useScene } from '../../context/SceneContext';
 import { Suspense } from 'react';
 import CyberRoom from '../../escape/CyberRoom';
 import { useEscape } from '../../escape/escapeStore';
+import { useDefiOverlay } from '../../lib/defiOverlay';
 
 // Positioning:
 // - Segment -1's SegmentDoors are at Z=15
@@ -32,6 +33,8 @@ const Experience = ({ isLoaded, onSceneReady, performanceTier }) => {
     const { hasEntered, markEntered, enterRoom, isTeleporting, isInRoom, pendingDoorClick } = useScene();
 
     const { camera } = useThree();
+    // A défi app open over the museum: the corridor ignores scroll / keys / mouse
+    const defiOverlayOpen = Boolean(useDefiOverlay());
 
     // Camera control - both scroll and parallax only work after entering
     // Disable during teleporting to prevent scroll interference
@@ -40,8 +43,8 @@ const Experience = ({ isLoaded, onSceneReady, performanceTier }) => {
         scrollSpeed: 0.025,
         parallaxIntensity: 0.4,
         smoothing: 0.06,
-        scrollEnabled: hasEntered && !isTeleporting && !isInRoom,
-        parallaxEnabled: hasEntered && !isTeleporting && !isInRoom
+        scrollEnabled: hasEntered && !isTeleporting && !isInRoom && !defiOverlayOpen,
+        parallaxEnabled: hasEntered && !isTeleporting && !isInRoom && !defiOverlayOpen
     });
 
     // NOTE: Camera override is now managed directly by DoorSection.jsx

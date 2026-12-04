@@ -1,0 +1,20 @@
+@font-face{font-family:"Space Grotesk";src:url("./assets/SpaceGrotesk.ttf") format("truetype");font-style:normal;font-weight:300 700;font-display:swap}
+:root{color-scheme:dark;font-family:"Space Grotesk",system-ui,sans-serif;color:#edf7ff;background:#151b46;--lime:#c5f542;--line:#52668f;--ink:#edf7ff;--muted:#c5d3eb;--accent:#00d9ff}
+*{box-sizing:border-box}
+body{margin:0;min-width:280px}
+h1,h2,h3,h4,p{margin:0}
+p{line-height:1.48}
+button,input,select{font:inherit}
+a{color:#9fefff;text-underline-offset:.19em}
+button,select,input:not([type=checkbox]){min-height:2.7rem;border:1px solid var(--line);border-radius:.4rem;background:#202d50;color:var(--ink);padding:.43rem .67rem}
+button,summary{cursor:pointer}
+button:hover:not(:disabled),button[aria-pressed=true],button[aria-current=location]{border-color:#8aeaff;color:#a1f1ff;background:#264465}
+button:disabled{opacity:.54;cursor:default}
+:focus-visible{outline:3px solid var(--lime);outline-offset:3px}
+summary{padding:.5rem .06rem}
+details p{white-space:pre-line}
+label{display:grid;gap:.35rem;color:var(--muted)}
+input[type=checkbox]{accent-color:#c5f542;width:1.12rem;height:1.12rem}
+small{font-size:.83rem}
+.reduced-motion *, .reduced-motion *::before{animation:none!important;transition:none!important}
+

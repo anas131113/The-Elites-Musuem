@@ -4,7 +4,7 @@
  * `overlay: true` = the défi's app runs inside the museum (src/components/ui/DefiOverlay.jsx).
  */
 export const DEFI_LINKS = {
-  chameleon: { room: "SALLE DES INVENTIONS",    url: "" }, // gallery door
+  chameleon: { room: "SALLE DES INVENTIONS",    url: "", overlay: true }, // gallery door → Caméléon room (src/chameleon) over the museum
   docagent:  { room: "ATELIER DU CONSERVATEUR", url: "", overlay: true }, // studio door → the team's app (apps/docagent) over the museum, see DefiOverlay.jsx
   detective: { room: "LA FRISE DU TEMPS",       url: "", kiosk: true }, // about door → Data Detective (their kiosk's entry, src/lib/dataDetectiveBridge.js)
   escape:    { room: "SALLE CYBER",             url: "" }, // contact door
