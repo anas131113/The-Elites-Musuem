@@ -20,6 +20,7 @@ const messages = {
     correct: { cls: 'ok', text: '✔ Bonne réponse : porte suivante déverrouillée.' },
     wrong: { cls: 'err', text: '✖ Mauvaise réponse. Réessayez.' },
     order: { cls: 'err', text: "Résolvez d'abord l'énigme précédente." },
+    run: { cls: 'err', text: 'Partie expirée : rechargez la page pour recommencer.' },
     offline: { cls: 'err', text: 'Serveur indisponible. En local, lancez : npm run dev:full' },
     network: { cls: 'err', text: 'Connexion impossible. Vérifiez votre réseau.' },
     server: { cls: 'err', text: 'Erreur du serveur. Réessayez dans un instant.' },

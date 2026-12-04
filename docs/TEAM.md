@@ -54,7 +54,7 @@ npm run dev               # http://localhost:5173
   room with 3 puzzles → victory. Full guide: [docs/escape/README.md](escape/README.md),
   solutions for the jury: [docs/escape/SOLUTIONS.md](escape/SOLUTIONS.md).
 - The SALLE CYBER door ignores `DEFI_LINKS.escape.url`; the ★ menu entry still uses it.
-- Answers are checked only by `functions/api/escape/submit.js` (hashes, signed cookie, rate limit).
+- Answers are checked only by `functions/api/escape/submit.js` (hashes, signed run token kept in memory: no persistence, a refresh restarts from zero; rate limit per IP).
   Needs `ESCAPE_SECRET` (`.dev.vars` locally, Cloudflare env var in production).
 - Test the full run with `npm run dev:full` (Vite + Functions; plain `npm run dev` has no `/api`).
 - Never put an answer in `src/` or `public/`. Regenerate puzzle files with

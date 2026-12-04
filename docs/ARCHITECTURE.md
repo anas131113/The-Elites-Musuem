@@ -59,14 +59,15 @@ The real `INV-2039` content is server-side only: `functions/_data/inv-2039.json`
 
 ## Achievements
 
-Stored in `localStorage` (`elites_achievements`). **Cyber Escape handoff:** on load, if `localStorage.elites_escape_solved === "true"`, the museum unlocks "Gardien de la Mémoire". localStorage is per origin, so this only works when the escape runs on the museum's domain; a cross-domain handoff is still to do (see docs/TEAM.md).
+Stored in `localStorage` (`elites_achievements`). "Gardien de la Mémoire" (Cyber Escape) is **never saved**: it unlocks on victory for the current visit only, like the rest of the escape (no persistence, see docs/escape/README.md).
 
 ## Backend (Cloudflare Pages Functions)
 
 | Route | File | Status |
 |---|---|---|
 | `GET /api/health` | `functions/api/health.js` | `{ ok: true }` |
-| `POST /api/escape/submit` | `functions/api/escape/submit.js` | Cyber Escape answers (docs/escape) |
+| `POST /api/escape/start` | `functions/api/escape/start.js` | new Cyber Escape run token (memory only) |
+| `POST /api/escape/submit` | `functions/api/escape/submit.js` | Cyber Escape answers, header `X-Escape-Run` (docs/escape) |
 | `GET /api/docagent/status` | `functions/api/docagent/status.js` | `{ ai, provider, model }` |
 | `POST /api/docagent` (+ `/run` alias) | `functions/api/docagent/index.js` | DocAgent NDJSON stream (docs/docagent) |
 | `GET/POST /api/votes` | `functions/api/votes.js` | 501 stub |

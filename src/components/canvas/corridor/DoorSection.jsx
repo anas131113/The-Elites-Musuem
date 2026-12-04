@@ -740,7 +740,7 @@ const DoorSection = ({
     closeKeypadRef.current = closeKeypad;
     const onKeypadCorrect = () => {
         showKeypadRef.current = false; // the door now takes over; closing is ignored
-        unlockCyber();          // remembered in localStorage, frame line → teal
+        unlockCyber();          // this visit only (no persistence), frame line → teal
         lockEvent('open');      // padlock opens
     };
     const onKeypadSuccess = () => {

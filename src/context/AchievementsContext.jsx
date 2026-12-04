@@ -15,6 +15,9 @@ export const ACHIEVEMENTS = {
     gardien_memoire: { id: 'gardien_memoire', label: 'Restaurez l\'invention effacée des archives', title: 'Gardien de la Mémoire' }
 };
 
+// Never saved in localStorage: shown again each visit / only for the current visit
+const NOT_SAVED = ['corridor_enter', 'gardien_memoire'];
+
 export const AchievementsProvider = ({ children }) => {
     const { playSound } = useAudio();
 
@@ -22,13 +25,15 @@ export const AchievementsProvider = ({ children }) => {
     const completedRef = useRef([]);
 
     // Load completed achievements from local storage
+    // (NOT_SAVED ones are never stored: corridor_enter, and the Cyber Escape's
+    // gardien_memoire, which is for the current visit only)
     const [completed, setCompleted] = useState(() => {
         try {
             const saved = localStorage.getItem('elites_achievements');
             if (saved) {
                 const parsed = JSON.parse(saved);
                 // Wrzucamy do pule, ale ignorujemy 'corridor_enter' żeby tooltip wejściowy zawsze się pojawiał
-                const filtered = parsed.filter(id => id !== 'corridor_enter');
+                const filtered = parsed.filter(id => !NOT_SAVED.includes(id));
                 completedRef.current = [...filtered];
                 return filtered;
             }
@@ -97,7 +102,7 @@ export const AchievementsProvider = ({ children }) => {
 
     // Save to localStorage when completed changes
     useEffect(() => {
-        const toSave = completed.filter(id => id !== 'corridor_enter');
+        const toSave = completed.filter(id => !NOT_SAVED.includes(id));
         localStorage.setItem('elites_achievements', JSON.stringify(toSave));
     }, [completed]);
 
@@ -120,7 +125,7 @@ export const AchievementsProvider = ({ children }) => {
             setCompleted(prev => {
                 const updated = [...prev, id];
                 // Save locally excluding corridor_enter
-                const toSave = updated.filter(item => item !== 'corridor_enter');
+                const toSave = updated.filter(item => !NOT_SAVED.includes(item));
                 localStorage.setItem('elites_achievements', JSON.stringify(toSave));
                 return updated;
             });
@@ -162,16 +167,6 @@ export const AchievementsProvider = ({ children }) => {
         }
     }, [playUnlockChime]);
 
-    // Cyber Escape handoff: the escape app sets localStorage "elites_escape_solved"
-    // to "true" when the mission is solved. Only works if it runs on THIS domain
-    // (localStorage is per origin); see docs/TEAM.md.
-    useEffect(() => {
-        try {
-            if (localStorage.getItem('elites_escape_solved') === 'true') unlockAchievement('gardien_memoire');
-        } catch {
-            // storage blocked (private mode, iframe…): ignore
-        }
-    }, [unlockAchievement]);
 
     const hidePopup = useCallback(() => {
         if (activePopup && activePopup.status !== 'hiding') {

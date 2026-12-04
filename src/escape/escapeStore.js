@@ -3,59 +3,31 @@ import { useSyncExternalStore } from 'react';
 /**
  * Cyber Escape: shared client state (tiny external store, no context needed).
  *
- * The client NEVER decides if a puzzle answer is right: `solved` only mirrors
- * what the server (functions/api/escape/submit.js) answered. It is kept in
- * localStorage for the UI; the server's signed cookie is the truth.
- *
- * localStorage keys:
- *   elites_cyber_unlocked = "true"   keypad code found (code is public: in the museum)
- *   elites_escape_state   = JSON     { solved, hints, startedAt, penaltySec, finishedAt }
- *   elites_escape_solved  = "true"   all 3 puzzles solved (read by AchievementsContext)
- *   elites_escape_reward  = JSON     INV-2039 content returned by the server
+ * NO PERSISTENCE: everything lives in memory, so every page load / refresh
+ * starts from zero (door locked, keypad code needed, only WEB open, timer and
+ * hints reset, no reward). The client never decides if an answer is right:
+ * `solved` only mirrors the server's answer; the server keeps the order in a
+ * signed run token (escapeApi.js, also memory only).
  */
-const K_UNLOCK = 'elites_cyber_unlocked';
-const K_STATE = 'elites_escape_state';
-const K_SOLVED = 'elites_escape_solved';
-const K_REWARD = 'elites_escape_reward';
 
-const read = (k, fallback) => {
-    try {
-        const v = localStorage.getItem(k);
-        return v === null ? fallback : v;
-    } catch {
-        return fallback;
-    }
-};
-const write = (k, v) => {
-    try { localStorage.setItem(k, v); } catch { /* private mode: keep in memory */ }
-};
-const readJSON = (k, fallback) => {
-    try { return JSON.parse(read(k, 'null')) ?? fallback; } catch { return fallback; }
-};
-
-const saved = readJSON(K_STATE, {});
+// Keys saved by the first version: removed once at load, so old browsers start clean too.
+const OLD_KEYS = ['elites_cyber_unlocked', 'elites_escape_state', 'elites_escape_solved', 'elites_escape_reward'];
+try { OLD_KEYS.forEach((k) => localStorage.removeItem(k)); } catch { /* storage blocked: nothing to clean */ }
 
 let state = {
-    cyberUnlocked: read(K_UNLOCK, '') === 'true',
+    cyberUnlocked: false,
     keypadOpen: false,
     inRoom: false,          // visitor is inside the 3D Cyber room
     activePuzzle: null,     // 1 | 2 | 3 when a terminal is open
-    solved: Array.isArray(saved.solved) ? saved.solved : [],
-    hints: saved.hints || { 1: 0, 2: 0, 3: 0 },
-    startedAt: saved.startedAt || null,
-    penaltySec: saved.penaltySec || 0,
-    finishedAt: saved.finishedAt || null,
-    reward: readJSON(K_REWARD, null),
+    solved: [],
+    hints: { 1: 0, 2: 0, 3: 0 },
+    startedAt: null,
+    penaltySec: 0,
+    finishedAt: null,
+    reward: null,           // INV-2039 content from the server, this visit only
 };
 
 const listeners = new Set();
-
-function persist() {
-    write(K_STATE, JSON.stringify({
-        solved: state.solved, hints: state.hints, startedAt: state.startedAt,
-        penaltySec: state.penaltySec, finishedAt: state.finishedAt,
-    }));
-}
 
 export function getEscape() {
     return state;
@@ -63,7 +35,6 @@ export function getEscape() {
 
 export function setEscape(patch) {
     state = { ...state, ...(typeof patch === 'function' ? patch(state) : patch) };
-    persist();
     listeners.forEach((l) => l());
 }
 
@@ -80,7 +51,6 @@ export function useEscape(selector = (s) => s) {
 // ---- Actions ---------------------------------------------------------------
 
 export function unlockCyber() {
-    write(K_UNLOCK, 'true');
     setEscape({ cyberUnlocked: true, keypadOpen: false });
 }
 
@@ -101,8 +71,6 @@ export function applyServerResult(res) {
     if (res.reward) {
         patch.reward = res.reward;
         patch.finishedAt = state.finishedAt || Date.now();
-        write(K_SOLVED, 'true');
-        write(K_REWARD, JSON.stringify(res.reward));
     }
     setEscape(patch);
 }
